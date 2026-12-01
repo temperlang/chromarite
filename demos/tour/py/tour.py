@@ -4,7 +4,7 @@ The same tour exists for each language Chromarite supports, and they all print
 the same text. See ../README.md for how to run them.
 """
 
-from chromarite import Color, HueMethod, Space
+from chromarite import Color, HueMethod, InvalidColor, Space
 
 
 # Numbers print with 4 decimals, the same way in every language.
@@ -72,12 +72,12 @@ for text in [
 ]:
     show(text, Color.parse(text))
 
-# Text that isn't a color fails.
+# Text that isn't a color raises InvalidColor, which says why.
 try:
     Color.parse("not a color")
     print("parsed?")
-except Exception:
-    print("'not a color' fails to parse")
+except InvalidColor as e:
+    print(f"'not a color' fails to parse: {e.reason}")
 
 section("2. Spaces and converting")
 
@@ -202,10 +202,3 @@ print(f"row 1, channel 2: {num(pair.get(1, 2))}")
 print(f"values {nums(pair.to_list())}")
 print(f"doubled {nums(pair.map(lambda x: x * 2).to_list())}")
 print(f"with alpha {nums(see_through.to_list_with_alpha())}")
-
-# Reading past the end fails.
-try:
-    pair.get(0, 5)
-    print("got?")
-except Exception:
-    print("channel 5 doesn't exist")

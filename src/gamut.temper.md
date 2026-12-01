@@ -31,7 +31,7 @@ Spaces defined outside Chromarite count as unbounded.
 Distance in Oklab, called deltaEOK in CSS, for each pair of rows. About 0.02
 is just noticeable. Panics if the colors have different lengths.
 
-    let deltaEOkRows(a: Color, b: Color): List<Float64> throws Bubble {
+    let deltaEOkRows(a: Color, b: Color): List<Float64> {
       if (a.length != b.length) { panic() }
       let labA = rowsOf(a.toSpace(Space.oklab));
       let labB = rowsOf(b.toSpace(Space.oklab));
@@ -54,7 +54,7 @@ Whether each row is in the gamut of `space`, after converting to it. Always
 true for unbounded spaces. There's no tolerance, so rounding noise just past
 an edge counts as out, and mapping then clamps it.
 
-    let inGamutRows(color: Color, space: Space): List<Boolean> throws Bubble {
+    let inGamutRows(color: Color, space: Space): List<Boolean> {
       let gamut = gamutOf(space);
       let builder = new ListBuilder<Boolean>();
       if (gamut == null) {
@@ -75,7 +75,7 @@ For HSL, HSV and HWB, mapping and clamping happen in sRGB, which keeps them
 consistent with the sRGB gamut, where CSS's sample code would clamp the
 HSL or HWB channels themselves.
 
-    let mapToGamut(color: Color, space: Space): Matrix throws Bubble {
+    let mapToGamut(color: Color, space: Space): Matrix {
       let gamut = gamutOf(space);
       if (gamut == null) {
         return convertRows(rowsOf(color), color.space, space);
@@ -106,7 +106,7 @@ what CSS calls clipping.
 One OkLCh color, mapped into the unit cube of the RGB space `gamut`, following
 the CSS sample pseudocode step by step.
 
-    let mapRow(l: Float64, c: Float64, h: Float64, gamut: Space): Matrix throws Bubble {
+    let mapRow(l: Float64, c: Float64, h: Float64, gamut: Space): Matrix {
       if (l >= 1.0) {
         return convertRows(Matrix.rowOf([1.0, 0.0, 0.0]), Space.oklab, gamut);
       }
@@ -156,7 +156,7 @@ ends the search early.
     let justNoticeable = 0.02;
     let chromaEpsilon = 0.0001;
 
-    let lchIn(l: Float64, c: Float64, h: Float64, gamut: Space): Matrix throws Bubble {
+    let lchIn(l: Float64, c: Float64, h: Float64, gamut: Space): Matrix {
       convertRows(Matrix.rowOf([l, c, h]), Space.oklch, gamut)
     }
 
@@ -164,13 +164,13 @@ Distance from a clamped row in `gamut` to the OkLCh color it came from.
 
     let clippedDelta(
       clipped: Matrix, gamut: Space, l: Float64, c: Float64, h: Float64,
-    ): Float64 throws Bubble {
+    ): Float64 {
       let lab = convertRows(clipped, gamut, Space.oklab);
       let radians = h * Float64.pi / 180.0;
       distance3(lab.at(0) - l, lab.at(1) - c * radians.cos(), lab.at(2) - c * radians.sin())
     }
 
-    let rowInUnitCube(row: Matrix): Boolean throws Bubble {
+    let rowInUnitCube(row: Matrix): Boolean {
       inUnitCube(row.at(0), row.at(1), row.at(2))
     }
 
@@ -190,7 +190,7 @@ overflows to on every backend.
     let chromaSteps = 32;
     let unlimitedChroma = 1E999;
 
-    let maxChromaRows(color: Color, space: Space): List<Float64> throws Bubble {
+    let maxChromaRows(color: Color, space: Space): List<Float64> {
       let gamut = gamutOf(space);
       let lch = rowsOf(color.toSpace(Space.oklch));
       let n = color.length;
@@ -237,7 +237,7 @@ Rows in their own space, with chroma lowered to the most that fits the gamut of
 Unlike `mapToGamut`, there's no final clamp, so nothing else shifts. Rows that
 fit are kept as they are.
 
-    let fitChromaRows(color: Color, space: Space): Matrix throws Bubble {
+    let fitChromaRows(color: Color, space: Space): Matrix {
       let fits = inGamutRows(color, space);
       let lch = rowsOf(color.toSpace(Space.oklch));
       let limits = maxChromaRows(color, space);

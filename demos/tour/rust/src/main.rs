@@ -32,10 +32,10 @@ fn show(label: &str, color: &Color) -> Result<()> {
     for i in 0..color.length() {
         let mut row = Vec::new();
         for j in 0..color.width() {
-            row.push(color.get(i, j)?);
+            row.push(color.get(i, j));
         }
         let alpha = match color.alpha() {
-            Some(_) => format!(" alpha {}", num(color.alpha_at(i)?)),
+            Some(_) => format!(" alpha {}", num(color.alpha_at(i))),
             None => String::new(),
         };
         println!("  {}{alpha}", nums(&row));
@@ -87,10 +87,10 @@ fn main() -> Result<()> {
         show(text, &Color::parse(text)?)?;
     }
 
-    // Text that isn't a color fails.
+    // Text that isn't a color gives Err(InvalidColor), which says why.
     match Color::parse("not a color") {
         Ok(_) => println!("parsed?"),
-        Err(_) => println!("'not a color' fails to parse"),
+        Err(e) => println!("'not a color' fails to parse: {}", e.reason()),
     }
 
     section("2. Spaces and converting");
@@ -221,15 +221,9 @@ fn main() -> Result<()> {
 
     // A Color keeps its channels in one flat list, row after row.
     println!("{} colors of {} channels", pair.length(), pair.width());
-    println!("row 1, channel 2: {}", num(pair.get(1, 2)?));
+    println!("row 1, channel 2: {}", num(pair.get(1, 2)));
     println!("values {}", nums(&pair.to_list()));
     println!("doubled {}", nums(&pair.map(Arc::new(|x| x * 2.0)).to_list()));
     println!("with alpha {}", nums(&see_through.to_list_with_alpha()));
-
-    // Reading past the end fails.
-    match pair.get(0, 5) {
-        Ok(_) => println!("got?"),
-        Err(_) => println!("channel 5 doesn't exist"),
-    }
     Ok(())
 }

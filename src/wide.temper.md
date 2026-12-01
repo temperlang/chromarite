@@ -18,11 +18,11 @@ Transfer curves and matrices come from CSS Color 4's sample code (see
 P3 uses the same transfer curve as sRGB.
 
     let displayP3ToSrgbLinear(rgb: Matrix): Matrix {
-      times(srgbGammaToLinear(rgb), displayP3ToSrgbLinearMatrix) orelse panic()
+      times(srgbGammaToLinear(rgb), displayP3ToSrgbLinearMatrix)
     }
 
     let srgbLinearToDisplayP3(rgb: Matrix): Matrix {
-      srgbLinearToGamma(times(rgb, srgbLinearToDisplayP3Matrix) orelse panic())
+      srgbLinearToGamma(times(rgb, srgbLinearToDisplayP3Matrix))
     }
 
     let displayP3ToSrgbLinearMatrix = transpose(new Matrix(3, [
@@ -40,11 +40,11 @@ P3 uses the same transfer curve as sRGB.
 ## A98 RGB
 
     let a98RgbToSrgbLinear(rgb: Matrix): Matrix {
-      times(rgb.map { x => signedPow(x, 563.0 / 256.0) }, a98RgbToSrgbLinearMatrix) orelse panic()
+      times(rgb.map { x => signedPow(x, 563.0 / 256.0) }, a98RgbToSrgbLinearMatrix)
     }
 
     let srgbLinearToA98Rgb(rgb: Matrix): Matrix {
-      (times(rgb, srgbLinearToA98RgbMatrix) orelse panic()).map { x => signedPow(x, 256.0 / 563.0) }
+      times(rgb, srgbLinearToA98RgbMatrix).map { x => signedPow(x, 256.0 / 563.0) }
     }
 
     let a98RgbToSrgbLinearMatrix = transpose(new Matrix(3, [
@@ -65,13 +65,13 @@ ProPhoto's curve is linear near zero, below 16/512 encoded or 1/512 linear.
 
     let prophotoRgbToSrgbLinear(rgb: Matrix): Matrix {
       let linear = rgb.map { x =>
-        if (x.abs() <= 16.0 / 512.0) { (x / 16.0) orelse panic() } else { signedPow(x, 1.8) }
+        if (x.abs() <= 16.0 / 512.0) { x / 16.0 } else { signedPow(x, 1.8) }
       };
-      times(linear, prophotoRgbToSrgbLinearMatrix) orelse panic()
+      times(linear, prophotoRgbToSrgbLinearMatrix)
     }
 
     let srgbLinearToProphotoRgb(rgb: Matrix): Matrix {
-      (times(rgb, srgbLinearToProphotoRgbMatrix) orelse panic()).map { x =>
+      times(rgb, srgbLinearToProphotoRgbMatrix).map { x =>
         if (x.abs() >= 1.0 / 512.0) { signedPow(x, 1.0 / 1.8) } else { 16.0 * x }
       }
     }
@@ -93,11 +93,11 @@ ProPhoto's curve is linear near zero, below 16/512 encoded or 1/512 linear.
 CSS Color 4 uses the BT.1886 reference curve, a plain 2.4 power.
 
     let rec2020ToSrgbLinear(rgb: Matrix): Matrix {
-      times(rgb.map { x => signedPow(x, 2.4) }, rec2020ToSrgbLinearMatrix) orelse panic()
+      times(rgb.map { x => signedPow(x, 2.4) }, rec2020ToSrgbLinearMatrix)
     }
 
     let srgbLinearToRec2020(rgb: Matrix): Matrix {
-      (times(rgb, srgbLinearToRec2020Matrix) orelse panic()).map { x => signedPow(x, 1.0 / 2.4) }
+      times(rgb, srgbLinearToRec2020Matrix).map { x => signedPow(x, 1.0 / 2.4) }
     }
 
     let rec2020ToSrgbLinearMatrix = transpose(new Matrix(3, [

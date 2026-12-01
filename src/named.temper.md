@@ -4,12 +4,12 @@ The 148 named colors of [CSS Color 4][Css4Named], plus `transparent`. Names are
 case-insensitive, as in CSS. These are handy for input, but they're a fixed and
 arbitrary set, not evenly spaced in any way, so they make poor palettes.
 
-    let parseNamed(name: String): Color throws Bubble {
+    let parseNamed(name: String): Color throws InvalidColor {
       let lower = asciiLower(name);
       if (lower == "transparent") {
         return Color.fromListWithAlpha(Space.srgb, [0.0, 0.0, 0.0, 0.0]);
       }
-      Color.fromList(Space.srgb, intToUnit([namedColors.get(lower)]).toList())
+      Color.fromList(Space.srgb, intToUnit([namedColors.get(lower) orelse throw new InvalidColor(name, "unknown color name")]).toList())
     }
 
 Lowercases only ASCII letters, which is all color names need.

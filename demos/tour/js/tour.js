@@ -3,7 +3,7 @@
 // The same tour exists for each language Chromarite supports, and they all
 // print the same text. See ../README.md for how to run them.
 
-import { Color, HueMethod, Space } from "chromarite";
+import { Color, HueMethod, InvalidColor, Space } from "chromarite";
 
 // Numbers print with 4 decimals, the same way in every language.
 function num(x) {
@@ -76,12 +76,13 @@ for (const text of [
   show(text, Color.parse(text));
 }
 
-// Text that isn't a color fails.
+// Text that isn't a color throws InvalidColor, which says why.
 try {
   Color.parse("not a color");
   console.log("parsed?");
-} catch {
-  console.log("'not a color' fails to parse");
+} catch (e) {
+  if (!(e instanceof InvalidColor)) throw e;
+  console.log(`'not a color' fails to parse: ${e.reason}`);
 }
 
 section("2. Spaces and converting");
@@ -211,11 +212,3 @@ console.log(`row 1, channel 2: ${num(pair.get(1, 2))}`);
 console.log(`values ${nums(pair.toList())}`);
 console.log(`doubled ${nums(pair.map((x) => x * 2).toList())}`);
 console.log(`with alpha ${nums(seeThrough.toListWithAlpha())}`);
-
-// Reading past the end fails.
-try {
-  pair.get(0, 5);
-  console.log("got?");
-} catch {
-  console.log("channel 5 doesn't exist");
-}

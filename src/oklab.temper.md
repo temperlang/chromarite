@@ -16,7 +16,7 @@ x 3.
       do {
         let lms = times(rgb, srgbLinearToLmsMatrix).map { x => cbrt(x) };
         times(lms, lmsToOklabMatrix)
-      } orelse panic()
+      }
     }
 
 We could map each row one at a time, combining multiple operations, but the
@@ -46,7 +46,7 @@ Panics if `lab` isn't N x 3.
       do {
         let lms = times(lab, oklabToLmsMatrix).map { x => x * x * x };
         times(lms, lmsToSrgbLinearMatrix)
-      } orelse panic()
+      }
     }
 
     let oklabToLmsMatrix = transpose(new Matrix(3, [
@@ -144,7 +144,7 @@ CIE Lab, for example, has a larger scale than Oklab.
           builder.add(l);
           builder.add(c);
           builder.add(h);
-        } orelse panic();
+        };
       }
     }
 
@@ -160,7 +160,7 @@ CIE Lab, for example, has a larger scale than Oklab.
           builder.add(l);
           builder.add(a);
           builder.add(b);
-        } orelse panic();
+        };
       }
     }
 

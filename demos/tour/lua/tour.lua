@@ -5,9 +5,9 @@
 
 local chromarite = require("chromarite")
 -- Chromarite's null is temper-core's `null`, not Lua's `nil`.
-local is_null = require("temper-core").is_null
-local Color, HueMethod, Space =
-  chromarite.Color, chromarite.HueMethod, chromarite.Space
+local is_null, instance_of = require("temper-core").is_null, require("temper-core").instance_of
+local Color, HueMethod, InvalidColor, Space =
+  chromarite.Color, chromarite.HueMethod, chromarite.InvalidColor, chromarite.Space
 
 -- Numbers print with 4 decimals, the same way in every language.
 local function num(x)
@@ -88,11 +88,14 @@ for _, text in ipairs({
   show(text, Color.parse(text))
 end
 
--- Text that isn't a color fails.
-if pcall(Color.parse, "not a color") then
+-- Text that isn't a color raises an InvalidColor, which says why.
+local ok, err = pcall(Color.parse, "not a color")
+if ok then
   print("parsed?")
+elseif instance_of(err, InvalidColor) then
+  print("'not a color' fails to parse: " .. err.reason)
 else
-  print("'not a color' fails to parse")
+  error(err)
 end
 
 section("2. Spaces and converting")
@@ -223,10 +226,3 @@ print("row 1, channel 2: " .. num(pair:get(1, 2)))
 print("values " .. nums(pair:toList()))
 print("doubled " .. nums(pair:map(function(x) return x * 2 end):toList()))
 print("with alpha " .. nums(seeThrough:toListWithAlpha()))
-
--- Reading past the end fails.
-if pcall(pair.get, pair, 0, 5) then
-  print("got?")
-else
-  print("channel 5 doesn't exist")
-end

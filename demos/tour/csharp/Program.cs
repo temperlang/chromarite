@@ -84,15 +84,15 @@ foreach (var text in new[]
     Show(text, Color.Parse(text));
 }
 
-// Text that isn't a color fails.
+// Text that isn't a color throws InvalidColor, which says why.
 try
 {
     Color.Parse("not a color");
     Console.WriteLine("parsed?");
 }
-catch (Exception)
+catch (InvalidColor e)
 {
-    Console.WriteLine("'not a color' fails to parse");
+    Console.WriteLine($"'not a color' fails to parse: {e.Reason}");
 }
 
 Section("2. Spaces and converting");
@@ -225,14 +225,3 @@ Console.WriteLine($"row 1, channel 2: {Num(pair.Get(1, 2))}");
 Console.WriteLine($"values {Nums(pair.ToList())}");
 Console.WriteLine($"doubled {Nums(pair.Map(x => x * 2).ToList())}");
 Console.WriteLine($"with alpha {Nums(seeThrough.ToListWithAlpha())}");
-
-// Reading past the end fails.
-try
-{
-    pair.Get(0, 5);
-    Console.WriteLine("got?");
-}
-catch (Exception)
-{
-    Console.WriteLine("channel 5 doesn't exist");
-}

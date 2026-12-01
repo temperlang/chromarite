@@ -76,14 +76,14 @@ for sRGB, in any space. Panics unless the values divide into rows.
       public static fromListWithAlpha(space: Space, values: List<Float64>): Color {
         let ncols = space.width;
         let width = ncols + 1;
-        if (((values.length % width) orelse panic()) != 0) { panic() }
+        if (values.length % width != 0) { panic() }
         let channels = new ListBuilder<Float64>();
         let alpha = new ListBuilder<Float64>();
         for (var offset = 0; offset < values.length; offset += width) {
           for (var j = 0; j < ncols; j += 1) {
-            channels.add(values[offset + j] orelse panic());
+            channels.add(values[offset + j]);
           }
-          alpha.add(values[offset + ncols] orelse panic());
+          alpha.add(values[offset + ncols]);
         }
         new Color(space, channels.toList(), alpha.toList())
       }
@@ -98,7 +98,7 @@ A copy with the given alpha, one value per row. Panics if the lengths differ.
 
 Channel `j` of row `i`.
 
-      public get(i: Int, j: Int): Float64 throws Bubble { rows[i, j] }
+      public get(i: Int, j: Int): Float64 { rows[i, j] }
 
       public get width(): Int { rows.ncols }
 
@@ -111,10 +111,10 @@ single color, that's just its channels, as in
 
 Alpha for row `i`, which is 1 if `alpha` is null.
 
-      public alphaAt(i: Int): Float64 throws Bubble {
+      public alphaAt(i: Int): Float64 {
         let a = alpha;
         if (a == null) {
-          if (i < 0 || i >= length) { bubble() }
+          if (i < 0 || i >= length) { panic() }
           1.0
         } else {
           a[i]
@@ -152,7 +152,7 @@ clamp can shift them slightly. See [gamut](gamut.temper.md), and `fitChroma`
 to keep them exact.
 
       public toGamut(space: Space): Color {
-        new Color(space, (mapToGamut(this, space) orelse panic()).toList(), alpha)
+        new Color(space, mapToGamut(this, space).toList(), alpha)
       }
 
 Converts to `space` and clamps each channel to its gamut, as CSS's simple
@@ -164,13 +164,13 @@ Converts to `space` and clamps each channel to its gamut, as CSS's simple
 
 Whether each row fits in the gamut of `space`.
 
-      public inGamut(space: Space): List<Boolean> { inGamutRows(this, space) orelse panic() }
+      public inGamut(space: Space): List<Boolean> { inGamutRows(this, space) }
 
 For each row, the most chroma it could have in the gamut of `space` with the
 same OkLCh lightness and hue. Spaces without a gamut give infinity, since
 nothing limits them.
 
-      public maxChroma(space: Space): List<Float64> { maxChromaRows(this, space) orelse panic() }
+      public maxChroma(space: Space): List<Float64> { maxChromaRows(this, space) }
 
 Lowers chroma where needed so each row fits in the gamut of `space`, keeping
 OkLCh lightness and hue exactly and staying in this color's space. Rows that
@@ -178,13 +178,13 @@ already fit are unchanged. Unlike `toGamut`, which follows CSS, nothing else
 shifts.
 
       public fitChroma(space: Space): Color {
-        new Color(this.space, (fitChromaRows(this, space) orelse panic()).toList(), alpha)
+        new Color(this.space, fitChromaRows(this, space).toList(), alpha)
       }
 
 The deltaEOK color difference from each row of `other`, where about 0.02 is
 just noticeable. Panics if the lengths differ.
 
-      public deltaEOk(other: Color): List<Float64> { deltaEOkRows(this, other) orelse panic() }
+      public deltaEOk(other: Color): List<Float64> { deltaEOkRows(this, other) }
 
 ### Mixing
 
@@ -194,7 +194,7 @@ Blends with `other` in `space`, by `amount` from 0 (all this color) to 1
 otherwise their lengths must match. See [mix](mix.temper.md).
 
       public mix(other: Color, amount: Float64, space: Space): Color {
-        mixColors(this, other, amount, space, HueMethod.shorter) orelse panic()
+        mixColors(this, other, amount, space, HueMethod.shorter)
       }
 
 The same, with a chosen path around the hue wheel.
@@ -202,18 +202,18 @@ The same, with a chosen path around the hue wheel.
       public mixHue(
         other: Color, amount: Float64, space: Space, hue: HueMethod,
       ): Color {
-        mixColors(this, other, amount, space, hue) orelse panic()
+        mixColors(this, other, amount, space, hue)
       }
 
 `count` colors evenly spaced along this color's rows, used as stops, from
 the first to the last, in `space`.
 
       public gradient(count: Int, space: Space): Color {
-        gradientColors(this, count, space, HueMethod.shorter) orelse panic()
+        gradientColors(this, count, space, HueMethod.shorter)
       }
 
       public gradientHue(count: Int, space: Space, hue: HueMethod): Color {
-        gradientColors(this, count, space, hue) orelse panic()
+        gradientColors(this, count, space, hue)
       }
 
 ### Adjusting
@@ -226,19 +226,19 @@ Adds `amount` to OkLCh lightness, from 0 for black to 1 for white, so
 negative amounts darken.
 
       public lighten(amount: Float64): Color {
-        new Color(space, (adjustLch(this, amount, 1.0, 0.0) orelse panic()).toList(), alpha)
+        new Color(space, adjustLch(this, amount, 1.0, 0.0).toList(), alpha)
       }
 
 Multiplies OkLCh chroma by `factor`: 0 for gray, 2 for twice as vivid.
 
       public saturate(factor: Float64): Color {
-        new Color(space, (adjustLch(this, 0.0, factor, 0.0) orelse panic()).toList(), alpha)
+        new Color(space, adjustLch(this, 0.0, factor, 0.0).toList(), alpha)
       }
 
 Turns OkLCh hue by `degrees`, so 180 gives the opposite hue.
 
       public rotateHue(degrees: Float64): Color {
-        new Color(space, (adjustLch(this, 0.0, 1.0, degrees) orelse panic()).toList(), alpha)
+        new Color(space, adjustLch(this, 0.0, 1.0, degrees).toList(), alpha)
       }
 
 Gray with the same OkLCh lightness, like `saturate(0.0)`.
@@ -249,13 +249,13 @@ Gray with the same OkLCh lightness, like `saturate(0.0)`.
 
 WCAG relative luminance of each row, from 0 for black to 1 for white.
 
-      public luminance(): List<Float64> { luminanceRows(this) orelse panic() }
+      public luminance(): List<Float64> { luminanceRows(this) }
 
 WCAG contrast ratio with each row of `other`, from 1 to 21. Either may have
 one row, used for every row of the other.
 
       public contrast(other: Color): List<Float64> {
-        contrastRows(this, other) orelse panic()
+        contrastRows(this, other)
       }
 
 Moves each row's OkLCh lightness as little as possible to reach at least
@@ -266,20 +266,20 @@ row. For example, `shade.fitContrast(white, 4.5, Space.srgb)` gives a
 shade that white text can sit on. See [adjust](adjust.temper.md).
 
       public fitContrast(against: Color, ratio: Float64, space: Space): Color {
-        new Color(this.space, (fitContrastRows(this, against, ratio, space) orelse panic()).toList(), alpha)
+        new Color(this.space, fitContrastRows(this, against, ratio, space).toList(), alpha)
       }
 
 ### CSS
 
 Parses CSS color syntax: hex, named colors, and functions such as
-`rgb()`, `hsl()`, `oklch()` and `color()`. Bubbles on anything else. See
+`rgb()`, `hsl()`, `oklch()` and `color()`. Throws `InvalidColor` on anything else. See
 [css](css.temper.md).
 
-      public static parse(text: String): Color throws Bubble { parseCssColor(text) }
+      public static parse(text: String): Color throws InvalidColor { parseCssColor(text) }
 
 Each row as CSS in this color's own space, such as `oklch(0.7 0.1 180)`.
 
-      public toCss(): List<String> { cssStrings(this) orelse panic() }
+      public toCss(): List<String> { cssStrings(this) }
 
 ### Hex
 
@@ -314,9 +314,9 @@ alpha 1. For canvas pixels or NumPy arrays, use `toSpace(Space.srgb)` first.
         let builder = new ListBuilder<Float64>();
         for (var i = 0; i < length; i += 1) {
           for (var j = 0; j < width; j += 1) {
-            builder.add(rows[i, j] orelse panic());
+            builder.add(rows[i, j]);
           }
-          builder.add(alphaAt(i) orelse panic());
+          builder.add(alphaAt(i));
         }
         builder.toList()
       }
@@ -355,12 +355,12 @@ however. And we match [CSS Color Model Level 4 conversion][Css4Srgb].
       assert(source.map { x => x * 0.5 }.alphaAt(1) == 0.25);
     }
 
-    test("opaque alpha") {
+    test("opaque alpha") { test =>
       let opaque = Color.fromList(Space.srgb, [0.1, 0.2, 0.3]);
       let noAlpha = opaque.alpha == null;
       assert(noAlpha);
       assert(opaque.alphaAt(0) == 1.0);
-      assert(do { opaque.alphaAt(1); false } orelse true);
+      test.assertPanics { opaque.alphaAt(1); }
     }
 
     test("list with alpha round trip") { test =>

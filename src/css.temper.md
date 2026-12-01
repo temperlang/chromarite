@@ -11,7 +11,7 @@ Accepts hex (`#rgb` through `#rrggbbaa`), named colors, and the functions
 (`rgb(255 128 0 / 50%)`) or legacy comma syntax for `rgb()` and `hsl()`
 (`rgba(255, 128, 0, 0.5)`). The result is in the matching Chromarite space,
 such as `Space.oklch` for `oklch()`, with alpha only if given. Anything else
-bubbles, including `currentcolor`, system colors, and relative colors like
+throws `InvalidColor`, including `currentcolor`, system colors, and relative colors like
 `oklch(from red l c h)`.
 
 Units follow Chromarite rather than CSS: channels are 0 to 1 where CSS uses
@@ -21,9 +21,15 @@ gives `[180, 0.5, 0.5]`. Lab and LCH keep CSS's 0 to 100 lightness. As in CSS,
 negative chroma or saturation; `color()` channels aren't. A missing channel,
 `none`, becomes 0, as for an achromatic hue elsewhere in Chromarite.
 
-    let parseCssColor(text: String): Color throws Bubble {
+Chromarite's errors share one root. `InvalidColor` gives the part of the text
+that failed, such as a function name or a token, and why.
+
+    export sealed interface ChromariteError extends Error {}
+    export class InvalidColor(public text: String, public reason: String) extends ChromariteError {}
+
+    let parseCssColor(text: String): Color throws InvalidColor {
       let lower = asciiLower(trimCss(text));
-      if (lower.isEmpty) { bubble() }
+      if (lower.isEmpty) { throw new InvalidColor(text, "empty") }
       if (lower[String.begin] == HASH) {
         return parseHex(lower);
       }
@@ -34,7 +40,7 @@ negative chroma or saturation; `color()` channels aren't. A missing channel,
         return parseNamed(lower);
       }
       let close = lower.prev(end);
-      if (lower[close] != CLOSE_PAREN) { bubble() }
+      if (lower[close] != CLOSE_PAREN) { throw new InvalidColor(text, "expected ')'") }
       let name = lower.slice(String.begin, open);
       let args = parseArgs(tokenize(lower.slice(lower.next(open), close)), name);
       if (name == "rgb" || name == "rgba") {
@@ -54,7 +60,7 @@ negative chroma or saturation; `color()` channels aren't. A missing channel,
       } else if (name == "color") {
         predefinedColor(args)
       } else {
-        bubble()
+        throw new InvalidColor(name, "unknown color function")
       }
     }
 
@@ -115,9 +121,9 @@ Code points for the characters that matter.
       text.slice(begin, end)
     }
 
-Splits lowercase text into tokens, bubbling on anything else.
+Splits lowercase text into tokens, throwing on anything else.
 
-    let tokenize(text: String): List<CssToken> throws Bubble {
+    let tokenize(text: String): List<CssToken> throws InvalidColor {
       let tokens = new ListBuilder<CssToken>();
       var i = String.begin;
       let end = text.end;
@@ -150,7 +156,7 @@ Splits lowercase text into tokens, bubbling on anything else.
           tokens.add(new CssToken(IDENT, 0.0, text.slice(i, identEnd)));
           i = identEnd;
         } else {
-          bubble();
+          throw new InvalidColor(text.slice(i, text.next(i)), "unexpected character");
         }
       }
       tokens.toList()
@@ -210,7 +216,7 @@ fraction), then an optional exponent.
 Adds a leading 0 before a bare fraction, such as `.5` or `-.5`, for
 `toFloat64` in every backend.
 
-    let toNumber(text: String): Float64 throws Bubble {
+    let toNumber(text: String): Float64 throws InvalidColor {
       var sign = "";
       var begin = String.begin;
       if (text[begin] == PLUS || text[begin] == MINUS) {
@@ -219,7 +225,7 @@ Adds a leading 0 before a bare fraction, such as `.5` or `-.5`, for
       }
       let rest = text.slice(begin, text.end);
       let digits = if (rest[String.begin] == DOT) { "0${rest}" } else { rest };
-      "${sign}${digits}".toFloat64()
+      "${sign}${digits}".toFloat64() orelse throw new InvalidColor(text, "not a number")
     }
 
 ### Arguments
@@ -234,7 +240,7 @@ values and no `none`.
       public legacy: Boolean,
     ) {}
 
-    let parseArgs(tokens: List<CssToken>, name: String): CssArgs throws Bubble {
+    let parseArgs(tokens: List<CssToken>, name: String): CssArgs throws InvalidColor {
       var commas = false;
       for (let token of tokens) {
         if (token.kind == COMMA_TOKEN) { commas = true; }
@@ -246,13 +252,13 @@ values and no `none`.
       }
     }
 
-    let parseModernArgs(tokens: List<CssToken>): CssArgs throws Bubble {
+    let parseModernArgs(tokens: List<CssToken>): CssArgs throws InvalidColor {
       let channels = new ListBuilder<CssToken>();
       var slash = -1;
       for (var i = 0; i < tokens.length; i += 1) {
         let token = tokens[i];
         if (token.kind == SLASH_TOKEN) {
-          if (slash >= 0) { bubble() }
+          if (slash >= 0) { throw new InvalidColor("/", "misplaced slash") }
           slash = i;
         } else if (slash < 0) {
           channels.add(token);
@@ -261,26 +267,32 @@ values and no `none`.
       if (slash < 0) {
         new CssArgs(channels.toList(), null, false)
       } else {
-        if (slash != tokens.length - 2) { bubble() }
+        if (slash != tokens.length - 2) { throw new InvalidColor("/", "misplaced slash") }
         new CssArgs(channels.toList(), tokens[slash + 1], false)
       }
     }
 
-    let parseLegacyArgs(tokens: List<CssToken>, name: String): CssArgs throws Bubble {
-      if (name != "rgb" && name != "rgba" && name != "hsl" && name != "hsla") { bubble() }
+    let parseLegacyArgs(tokens: List<CssToken>, name: String): CssArgs throws InvalidColor {
+      if (name != "rgb" && name != "rgba" && name != "hsl" && name != "hsla") {
+        throw new InvalidColor(name, "commas not allowed")
+      }
       let values = new ListBuilder<CssToken>();
       for (var i = 0; i < tokens.length; i += 1) {
         let token = tokens[i];
         let shouldBeComma = i % 2 == 1;
         let isComma = token.kind == COMMA_TOKEN;
-        if (isComma && !shouldBeComma || !isComma && shouldBeComma) { bubble() }
+        if (isComma && !shouldBeComma || !isComma && shouldBeComma) {
+          throw new InvalidColor(",", "expected commas between values")
+        }
         if (token.kind == SLASH_TOKEN || (token.kind == IDENT && token.text == "none")) {
-          bubble()
+          throw new InvalidColor(token.text, "not allowed in comma syntax")
         }
         if (!shouldBeComma) { values.add(token) }
       }
       let count = values.length;
-      if (tokens.length % 2 == 0 || (count != 3 && count != 4)) { bubble() }
+      if (tokens.length % 2 == 0 || (count != 3 && count != 4)) {
+        throw new InvalidColor(name, "expected 3 or 4 values")
+      }
       let list = values.toList();
       if (count == 4) {
         new CssArgs(list.slice(0, 3), list[3], true)
@@ -294,7 +306,7 @@ values and no `none`.
 A number as is, or a percentage scaled so 100% is `percentFull`, with
 `none` as 0.
 
-    let numberOrPercent(token: CssToken, percentFull: Float64): Float64 throws Bubble {
+    let numberOrPercent(token: CssToken, percentFull: Float64): Float64 throws InvalidColor {
       if (token.kind == NUMBER) {
         token.value
       } else if (token.kind == PERCENT) {
@@ -302,14 +314,14 @@ A number as is, or a percentage scaled so 100% is `percentFull`, with
       } else if (token.kind == IDENT && token.text == "none") {
         0.0
       } else {
-        bubble()
+        throw new InvalidColor(token.text, "expected a number or percentage")
       }
     }
 
 Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
 360.
 
-    let hueValue(token: CssToken): Float64 throws Bubble {
+    let hueValue(token: CssToken): Float64 throws InvalidColor {
       let degrees = if (token.kind == NUMBER) {
         token.value
       } else if (token.kind == DIMENSION) {
@@ -323,17 +335,17 @@ Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
         } else if (unit == "turn") {
           token.value * 360.0
         } else {
-          bubble()
+          throw new InvalidColor(unit, "unknown angle unit")
         }
       } else if (token.kind == IDENT && token.text == "none") {
         0.0
       } else {
-        bubble()
+        throw new InvalidColor(token.text, "expected a hue")
       };
       wrap(degrees, 360.0)
     }
 
-    let alphaValue(token: CssToken): Float64 throws Bubble {
+    let alphaValue(token: CssToken): Float64 throws InvalidColor {
       numberOrPercent(token, 1.0).max(0.0).min(1.0)
     }
 
@@ -341,7 +353,7 @@ Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
 
 ### Functions
 
-    let finish(space: Space, channels: List<Float64>, args: CssArgs): Color throws Bubble {
+    let finish(space: Space, channels: List<Float64>, args: CssArgs): Color throws InvalidColor {
       let alpha = args.alpha;
       if (alpha == null) {
         Color.fromList(space, channels)
@@ -353,11 +365,11 @@ Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
 `rgb()` channels are 0 to 255 or percentages, clamped. Legacy syntax needs
 all numbers or all percentages.
 
-    let rgbColor(args: CssArgs): Color throws Bubble {
+    let rgbColor(args: CssArgs): Color throws InvalidColor {
       let tokens = args.channels;
-      if (tokens.length != 3) { bubble() }
+      if (tokens.length != 3) { throw new InvalidColor("rgb", "expected 3 channels") }
       if (args.legacy && (tokens[1].kind != tokens[0].kind || tokens[2].kind != tokens[0].kind)) {
-        bubble()
+        throw new InvalidColor("rgb", "expected all numbers or all percentages")
       }
       let channels = new ListBuilder<Float64>();
       for (let token of tokens) {
@@ -369,11 +381,11 @@ all numbers or all percentages.
 HSL and HWB: hue, then two channels as percentages, or in modern syntax
 numbers out of 100. HSL's negative saturation clamps to 0, as in CSS.
 
-    let hueFirstColor(space: Space, args: CssArgs): Color throws Bubble {
+    let hueFirstColor(space: Space, args: CssArgs): Color throws InvalidColor {
       let tokens = args.channels;
-      if (tokens.length != 3) { bubble() }
+      if (tokens.length != 3) { throw new InvalidColor(space.name, "expected 3 channels") }
       if (args.legacy && (tokens[1].kind != PERCENT || tokens[2].kind != PERCENT)) {
-        bubble()
+        throw new InvalidColor(space.name, "expected percentages")
       }
       let h = hueValue(tokens[0]);
       let a = numberOrPercent(tokens[1], 100.0) / 100.0;
@@ -385,9 +397,9 @@ numbers out of 100. HSL's negative saturation clamps to 0, as in CSS.
 LCH and OkLCh: lightness clamped to 0 up to `lightnessFull`, chroma where
 100% is `chromaFull` and negative clamps to 0, then hue.
 
-    let lchColor(space: Space, args: CssArgs, lightnessFull: Float64, chromaFull: Float64): Color throws Bubble {
+    let lchColor(space: Space, args: CssArgs, lightnessFull: Float64, chromaFull: Float64): Color throws InvalidColor {
       let tokens = args.channels;
-      if (tokens.length != 3) { bubble() }
+      if (tokens.length != 3) { throw new InvalidColor(space.name, "expected 3 channels") }
       let l = clampTo(numberOrPercent(tokens[0], lightnessFull), 0.0, lightnessFull);
       let c = numberOrPercent(tokens[1], chromaFull).max(0.0);
       finish(space, [l, c, hueValue(tokens[2])], args)
@@ -396,9 +408,9 @@ LCH and OkLCh: lightness clamped to 0 up to `lightnessFull`, chroma where
 Lab and Oklab: lightness clamped to its range, then `a` and `b`, where 100%
 is `abFull`.
 
-    let labColor(space: Space, args: CssArgs, lightnessFull: Float64, abFull: Float64): Color throws Bubble {
+    let labColor(space: Space, args: CssArgs, lightnessFull: Float64, abFull: Float64): Color throws InvalidColor {
       let tokens = args.channels;
-      if (tokens.length != 3) { bubble() }
+      if (tokens.length != 3) { throw new InvalidColor(space.name, "expected 3 channels") }
       let l = clampTo(numberOrPercent(tokens[0], lightnessFull), 0.0, lightnessFull);
       let a = numberOrPercent(tokens[1], abFull);
       let b = numberOrPercent(tokens[2], abFull);
@@ -407,9 +419,11 @@ is `abFull`.
 
 `color(space c1 c2 c3)`, where 100% is 1, unclamped.
 
-    let predefinedColor(args: CssArgs): Color throws Bubble {
+    let predefinedColor(args: CssArgs): Color throws InvalidColor {
       let tokens = args.channels;
-      if (tokens.length != 4 || tokens[0].kind != IDENT) { bubble() }
+      if (tokens.length != 4 || tokens[0].kind != IDENT) {
+        throw new InvalidColor("color", "expected a space and 3 channels")
+      }
       let space = predefinedSpace(tokens[0].text);
       let channels = [
         numberOrPercent(tokens[1], 1.0),
@@ -419,7 +433,7 @@ is `abFull`.
       finish(space, channels, args)
     }
 
-    let predefinedSpace(name: String): Space throws Bubble {
+    let predefinedSpace(name: String): Space throws InvalidColor {
       if (name == "srgb") {
         Space.srgb
       } else if (name == "srgb-linear") {
@@ -437,7 +451,7 @@ is `abFull`.
       } else if (name == "xyz-d50") {
         Space.xyzD50
       } else {
-        bubble()
+        throw new InvalidColor(name, "unknown color space")
       }
     }
 
@@ -446,10 +460,9 @@ is `abFull`.
 Each row as CSS in this color's own space, such as `oklch(0.7 0.1 180)`,
 with ` / alpha` if alpha is given, rounded enough to round trip closely.
 sRGB within range uses `rgb()`, out of range `color(srgb ...)`, since
-`rgb()` clamps. HSV, which CSS lacks, is written as sRGB. Spaces defined
-outside Chromarite bubble.
+`rgb()` clamps. HSV, which CSS lacks, is written as sRGB.
 
-    let cssStrings(color: Color): List<String> throws Bubble {
+    let cssStrings(color: Color): List<String> {
       let source = if (color.space == Space.hsv) { color.toSpace(Space.srgb) } else { color };
       let space = source.space;
       let rows = rowsOf(source);
@@ -483,7 +496,7 @@ outside Chromarite bubble.
       builder.toList()
     }
 
-    let predefinedName(space: Space): String throws Bubble {
+    let predefinedName(space: Space): String {
       when (space) {
         Space.srgb -> "srgb";
         Space.srgbLinear -> "srgb-linear";
@@ -493,7 +506,7 @@ outside Chromarite bubble.
         Space.rec2020 -> "rec2020";
         Space.xyzD65 -> "xyz-d65";
         Space.xyzD50 -> "xyz-d50";
-        else -> bubble();
+        else -> panic();
       }
     }
 
@@ -511,11 +524,11 @@ backend, unlike float `toString`.
         x.toString()
       } else {
         let magnitude = scaled.abs();
-        let whole = ((magnitude / scale) orelse panic()).floor();
+        let whole = (magnitude / scale).floor();
         var fraction = magnitude - whole * scale;
         var digits = places;
-        while (digits > 0 && fraction - ((fraction / 10.0) orelse panic()).floor() * 10.0 == 0.0) {
-          fraction = ((fraction / 10.0) orelse panic()).floor();
+        while (digits > 0 && fraction - (fraction / 10.0).floor() * 10.0 == 0.0) {
+          fraction = (fraction / 10.0).floor();
           digits -= 1;
         }
         let sign = if (scaled < 0.0) { "-" } else { "" };

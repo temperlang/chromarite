@@ -22,9 +22,9 @@ alpha is clamped when packed.
       if (alpha.length != hexes.length) { panic() }
       let builder = new ListBuilder<String>();
       for (var i = 0; i < hexes.length; i += 1) {
-        let alphaByte = clampToIntByte((alpha[i] orelse panic()) * 255.0);
+        let alphaByte = clampToIntByte(alpha[i] * 255.0);
         let alphaHex = padLeft(alphaByte.toString(16), 2, "0");
-        builder.add("#${hexes[i] orelse panic()}${alphaHex}");
+        builder.add("#${hexes[i]}${alphaHex}");
       }
       builder.toList()
     }
@@ -41,9 +41,9 @@ alpha is clamped when packed.
 
 Parses `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` into an sRGB color, with alpha
 only if given. The `#` is optional, and digits are case-insensitive. Anything
-else bubbles.
+else throws `InvalidColor`.
 
-    let parseHex(text: String): Color throws Bubble {
+    let parseHex(text: String): Color throws InvalidColor {
       let digits = new ListBuilder<Int>();
       var i = String.begin;
       let end = text.end;
@@ -51,12 +51,12 @@ else bubbles.
         i = text.next(i);
       }
       for (; i < end; i = text.next(i)) {
-        digits.add(hexDigit(text[i]));
+        digits.add(hexDigit(text, i));
       }
       let count = digits.length;
       let short = count == 3 || count == 4;
       if (!short && count != 6 && count != 8) {
-        bubble();
+        throw new InvalidColor(text, "expected 3, 4, 6, or 8 hex digits");
       }
       let channels = new ListBuilder<Float64>();
       let nchannels = if (short) { count } else { count / 2 };
@@ -80,7 +80,8 @@ Code points for `#`, `0`, `9`, `A`, `F`, `a` and `f`.
 
     let HASH = 35;
 
-    let hexDigit(codePoint: Int): Int throws Bubble {
+    let hexDigit(text: String, at: StringIndex): Int throws InvalidColor {
+      let codePoint = text[at];
       if (codePoint >= 48 && codePoint <= 57) {
         codePoint - 48
       } else if (codePoint >= 65 && codePoint <= 70) {
@@ -88,7 +89,7 @@ Code points for `#`, `0`, `9`, `A`, `F`, `a` and `f`.
       } else if (codePoint >= 97 && codePoint <= 102) {
         codePoint - 87
       } else {
-        bubble()
+        throw new InvalidColor(text.slice(at, text.next(at)), "not a hex digit")
       }
     }
 
@@ -131,9 +132,9 @@ as in CSS Color 4's sample code.
     let channelGammaToLinear(x: Float64): Float64 {
       let magnitude = x.abs();
       if (magnitude > 0.04045) {
-        x.sign() * (((magnitude + 0.055) / 1.055) orelse panic()) ** 2.4
+        x.sign() * ((magnitude + 0.055) / 1.055) ** 2.4
       } else {
-        (x / 12.92) orelse panic()
+        (x / 12.92)
       }
     }
 

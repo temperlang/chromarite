@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import chromarite.Color;
 import chromarite.HueMethod;
+import chromarite.InvalidColor;
 import chromarite.Space;
 
 public class Tour {
@@ -85,12 +86,12 @@ public class Tour {
             show(text, Color.parse(text));
         }
 
-        // Text that isn't a color fails.
+        // Text that isn't a color throws InvalidColor, which says why.
         try {
             Color.parse("not a color");
             System.out.println("parsed?");
-        } catch (RuntimeException e) {
-            System.out.println("'not a color' fails to parse");
+        } catch (InvalidColor e) {
+            System.out.println("'not a color' fails to parse: " + e.getReason());
         }
 
         section("2. Spaces and converting");
@@ -221,13 +222,5 @@ public class Tour {
         System.out.println("values " + nums(pair.toList()));
         System.out.println("doubled " + nums(pair.map(x -> x * 2).toList()));
         System.out.println("with alpha " + nums(seeThrough.toListWithAlpha()));
-
-        // Reading past the end fails.
-        try {
-            pair.get(0, 5);
-            System.out.println("got?");
-        } catch (RuntimeException e) {
-            System.out.println("channel 5 doesn't exist");
-        }
     }
 }

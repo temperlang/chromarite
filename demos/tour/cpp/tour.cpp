@@ -5,7 +5,6 @@
 
 #include <cmath>
 #include <cstdio>
-#include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -110,15 +109,15 @@ int main() {
            "color(display-p3 1 0 0)",
            "color(rec2020 0 1 0)",
        }) {
-    show(text, Color::parse(text));
+    show(text, Color::parse(text).value());
   }
 
-  // Text that isn't a color fails.
-  try {
-    Color::parse("not a color");
+  // Text that isn't a color gives an InvalidColor, which says why.
+  auto bad = Color::parse("not a color");
+  if (bad) {
     std::cout << "parsed?\n";
-  } catch (std::exception const &) {
-    std::cout << "'not a color' fails to parse\n";
+  } else {
+    std::cout << "'not a color' fails to parse: " << bad.error()->reason << "\n";
   }
 
   section("2. Spaces and converting");
@@ -148,8 +147,8 @@ int main() {
   section("3. Formatting");
 
   // Hex and ints fit colors into sRGB first; CSS keeps each color's space.
-  auto mixed = Color::parse("oklch(70% 0.15 200 / 50%)");  // snippet: parse
-  for (auto const &color : {orange, seeThrough, pair, mixed, Color::parse("color(display-p3 1 0 0)")}) {
+  auto mixed = Color::parse("oklch(70% 0.15 200 / 50%)").value();  // snippet: parse
+  for (auto const &color : {orange, seeThrough, pair, mixed, Color::parse("color(display-p3 1 0 0)").value()}) {
     auto hexes = color->toHex();  // snippet: format
     auto css = color->toCss();  // snippet: format
     std::cout << "hex " << join(*hexes, ", ") << "\n";
@@ -196,8 +195,8 @@ int main() {
 
   section("5. Mixing and gradients");
 
-  auto red = Color::parse("red");
-  auto blue = Color::parse("blue");
+  auto red = Color::parse("red").value();
+  auto blue = Color::parse("blue").value();
   // Oklab mixes look even; sRGB mixes go dull in the middle.
   std::cout << "halfway in oklab: " << (*red->mix(blue, 0.5, Space::oklab())->toHex())[0] << "\n";
   std::cout << "halfway in srgb: " << (*red->mix(blue, 0.5, Space::srgb())->toHex())[0] << "\n";
@@ -219,7 +218,7 @@ int main() {
   section("6. Adjusting");
 
   // Adjustments happen in OkLCh, so equal steps look equal.
-  auto steel = Color::parse("steelblue");  // snippet: harmony, shades
+  auto steel = Color::parse("steelblue").value();  // snippet: harmony, shades
   std::cout << "steelblue " << (*steel->toHex())[0] << "\n";
   auto lighter = steel->lighten(0.1);  // snippet: shades
   auto darker = steel->lighten(-0.1);  // snippet: shades
@@ -236,7 +235,7 @@ int main() {
 
   // Relative luminance and contrast ratios, as WCAG defines them. Text needs
   // 4.5 or more against its background for normal sizes.
-  auto white = Color::parse("white");  // snippet: contrast, shades
+  auto white = Color::parse("white").value();  // snippet: contrast, shades
   auto texts = Color::fromRgbInts(list<int32_t>({0x000000, 0x767676, 0x999999}));  // snippet: contrast
   auto ratios = texts->contrast(white);  // snippet: contrast
   std::cout << "luminance " << nums(*texts->luminance()) << "\n";
@@ -254,13 +253,5 @@ int main() {
   std::cout << "values " << nums(*pair->toList()) << "\n";
   std::cout << "doubled " << nums(*pair->map([](double x) { return x * 2; })->toList()) << "\n";
   std::cout << "with alpha " << nums(*seeThrough->toListWithAlpha()) << "\n";
-
-  // Reading past the end fails.
-  try {
-    pair->get(0, 5);
-    std::cout << "got?\n";
-  } catch (std::exception const &) {
-    std::cout << "channel 5 doesn't exist\n";
-  }
   return 0;
 }

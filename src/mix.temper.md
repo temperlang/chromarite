@@ -62,7 +62,7 @@ measures how colorful it is, or -1 for HWB, where whiteness and blackness
 together decide. Thresholds are CSS's, scaled to Chromarite's 0 to 1 channels.
 HSV isn't in CSS, so it follows HSL.
 
-    let hueIsPowerless(space: Space, row: Listed<Float64>): Boolean throws Bubble {
+    let hueIsPowerless(space: Space, row: Listed<Float64>): Boolean {
       when (space) {
         Space.oklch -> row[1] <= 0.000004;
         Space.lch -> row[1] <= 0.0015;
@@ -87,7 +87,7 @@ or this panics. Alpha in the result is null only if both inputs are opaque.
 
     let mixColors(
       a: Color, b: Color, amount: Float64, space: Space, hue: HueMethod,
-    ): Color throws Bubble {
+    ): Color {
       let length = if (a.length == b.length || b.length == 1) {
         a.length
       } else if (a.length == 1) {
@@ -111,7 +111,7 @@ or this panics. Alpha in the result is null only if both inputs are opaque.
 `count` colors evenly spaced along the rows of `stops`, from the first row
 to the last. One color gives the first stop. Panics on no stops.
 
-    let gradientColors(stops: Color, count: Int, space: Space, hue: HueMethod): Color throws Bubble {
+    let gradientColors(stops: Color, count: Int, space: Space, hue: HueMethod): Color {
       let nstops = stops.length;
       if (nstops == 0) { panic() }
       let rows = rowsOf(stops.toSpace(space));
@@ -158,7 +158,7 @@ It collects channels and alpha for the result as it goes.
         rowsA: Matrix, ia: Int, alphaA: Float64,
         rowsB: Matrix, ib: Int, alphaB: Float64,
         t: Float64,
-      ): Void throws Bubble {
+      ): Void {
         let ncols = space.width;
         let x = new ListBuilder<Float64>();
         let y = new ListBuilder<Float64>();
@@ -184,7 +184,7 @@ It collects channels and alpha for the result as it goes.
 
 Steps 1 and 2 for the hue channel `h`, in place.
 
-      private fixHues(x: ListBuilder<Float64>, y: ListBuilder<Float64>, h: Int): Void throws Bubble {
+      private fixHues(x: ListBuilder<Float64>, y: ListBuilder<Float64>, h: Int): Void {
         let grayX = hueIsPowerless(space, x);
         let grayY = hueIsPowerless(space, y);
         let c = colorfulnessIndex(space);

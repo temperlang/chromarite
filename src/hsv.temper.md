@@ -13,7 +13,7 @@ HSV, since they differ only in how they express whiteness and blackness.
 Hue in degrees from sRGB channels, given their max and their spread, which must
 be nonzero.
 
-    let hueDegrees(r: Float64, g: Float64, b: Float64, max: Float64, spread: Float64): Float64 throws Bubble {
+    let hueDegrees(r: Float64, g: Float64, b: Float64, max: Float64, spread: Float64): Float64 {
       let sixths = if (max == r) {
         (g - b) / spread + (if (g < b) { 6.0 } else { 0.0 })
       } else if (max == g) {
@@ -26,7 +26,7 @@ be nonzero.
 
 Wraps any value into the range from 0 up to `modulus`.
 
-    let wrap(x: Float64, modulus: Float64): Float64 throws Bubble {
+    let wrap(x: Float64, modulus: Float64): Float64 {
       x - (x / modulus).floor() * modulus
     }
 
@@ -59,7 +59,7 @@ opposite hue instead.
           builder.add(wrap(h, 360.0));
           builder.add(s);
           builder.add(l);
-        } orelse panic();
+        };
       }
     }
 
@@ -75,7 +75,7 @@ opposite hue instead.
             let k = wrap(offset + twelfths, 12.0);
             builder.add(l - a * (-1.0).max((k - 3.0).min(9.0 - k).min(1.0)));
           }
-        } orelse panic();
+        };
       }
     }
 
@@ -94,7 +94,7 @@ opposite hue instead.
           builder.add(h);
           builder.add(s);
           builder.add(max);
-        } orelse panic();
+        };
       }
     }
 
@@ -109,7 +109,7 @@ opposite hue instead.
             let k = wrap(offset + sixths, 6.0);
             builder.add(v - v * s * 0.0.max(k.min(4.0 - k).min(1.0)));
           }
-        } orelse panic();
+        };
       }
     }
 
@@ -127,7 +127,7 @@ gives a gray.
           builder.add(row[0]);
           builder.add((1.0 - s) * v);
           builder.add(1.0 - v);
-        } orelse panic();
+        };
       }
     }
 
@@ -145,7 +145,7 @@ gives a gray.
             builder.add(if (v == 0.0) { 0.0 } else { 1.0 - w / v });
             builder.add(v);
           }
-        } orelse panic();
+        };
       }
     }
 
