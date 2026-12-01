@@ -52,15 +52,15 @@ public class Tour {
         section("1. Making colors");
 
         // Most channels go from 0 to 1, and hue is in degrees (0 to 360), as in CSS.
-        Color orange = Color.fromList(Space.srgb, List.of(1.0, 0.5, 0.0));
+        Color orange = Color.fromList(Space.getSrgb(), List.of(1.0, 0.5, 0.0));
         show("orange", orange);
 
         // A Color holds any number of colors, one per row, channels back to back.
-        Color pair = Color.fromList(Space.oklch, List.of(0.7, 0.1, 144.0, 0.5, 0.2, 288.0));
+        Color pair = Color.fromList(Space.getOklch(), List.of(0.7, 0.1, 144.0, 0.5, 0.2, 288.0));
         show("two OkLCh colors", pair);
 
         // Alpha (opacity, 0 to 1) goes after each row's channels.
-        Color seeThrough = Color.fromListWithAlpha(Space.srgb, List.of(1.0, 0.0, 0.0, 0.5, 0.0, 0.0, 1.0, 0.25));
+        Color seeThrough = Color.fromListWithAlpha(Space.getSrgb(), List.of(1.0, 0.0, 0.0, 0.5, 0.0, 0.0, 1.0, 0.25));
         show("red and blue, see-through", seeThrough);
         show("orange at 80%", orange.withAlpha(List.of(0.8)));
 
@@ -96,10 +96,10 @@ public class Tour {
         section("2. Spaces and converting");
 
         List<Space> spaces = List.of(
-            Space.srgb, Space.srgbLinear, Space.hsl, Space.hsv, Space.hwb,
-            Space.oklab, Space.oklch, Space.displayP3, Space.a98Rgb,
-            Space.prophotoRgb, Space.rec2020, Space.xyzD65, Space.xyzD50,
-            Space.lab, Space.lch);
+            Space.getSrgb(), Space.getSrgbLinear(), Space.getHsl(), Space.getHsv(), Space.getHwb(),
+            Space.getOklab(), Space.getOklch(), Space.getDisplayP3(), Space.getA98Rgb(),
+            Space.getProphotoRgb(), Space.getRec2020(), Space.getXyzD65(), Space.getXyzD50(),
+            Space.getLab(), Space.getLch());
 
         // Each space converts through its parent, up to linear sRGB at the root.
         // Its gamut is the RGB space whose 0-to-1 cube bounds it, if any.
@@ -134,21 +134,21 @@ public class Tour {
 
         // Display P3's red is redder than any sRGB color: as sRGB, it's out of the
         // 0-to-1 range.
-        Color p3Red = Color.fromList(Space.displayP3, List.of(1.0, 0.0, 0.0));  // snippet: gamut
-        List<Boolean> inSrgb = p3Red.inGamut(Space.srgb);  // snippet: gamut
-        List<Boolean> inP3 = p3Red.inGamut(Space.displayP3);  // snippet: gamut
+        Color p3Red = Color.fromList(Space.getDisplayP3(), List.of(1.0, 0.0, 0.0));  // snippet: gamut
+        List<Boolean> inSrgb = p3Red.inGamut(Space.getSrgb());  // snippet: gamut
+        List<Boolean> inP3 = p3Red.inGamut(Space.getDisplayP3());  // snippet: gamut
         System.out.printf("P3 red in sRGB? %s; in P3? %s%n", yes(inSrgb.get(0)), yes(inP3.get(0)));
-        show("P3 red as sRGB", p3Red.toSpace(Space.srgb));
+        show("P3 red as sRGB", p3Red.toSpace(Space.getSrgb()));
 
         // To show a color like this vivid blue on an sRGB screen, either map it into
         // the gamut as CSS does, keeping lightness and hue and reducing chroma, or
         // clip each channel, which can change lightness and hue too.
-        Color vivid = Color.fromList(Space.oklch, List.of(0.6, 0.35, 270.0));  // snippet: snap, edges
-        Color mapped = vivid.toGamut(Space.srgb);  // snippet: snap
-        Color clipped = vivid.toGamutClipped(Space.srgb);
+        Color vivid = Color.fromList(Space.getOklch(), List.of(0.6, 0.35, 270.0));  // snippet: snap, edges
+        Color mapped = vivid.toGamut(Space.getSrgb());  // snippet: snap
+        Color clipped = vivid.toGamutClipped(Space.getSrgb());
         show("vivid blue", vivid);
-        show("mapped, in OkLCh", mapped.toSpace(Space.oklch));
-        show("clipped, in OkLCh", clipped.toSpace(Space.oklch));
+        show("mapped, in OkLCh", mapped.toSpace(Space.getOklch()));
+        show("clipped, in OkLCh", clipped.toSpace(Space.getOklch()));
 
         // deltaEOK measures how different two colors look: under about 0.02 is hard
         // to see.
@@ -156,9 +156,9 @@ public class Tour {
 
         // The most chroma vivid blue's lightness and hue can have in sRGB, and the
         // color lowered to it, keeping lightness and hue exactly.
-        List<Double> most = vivid.maxChroma(Space.srgb);  // snippet: edges
+        List<Double> most = vivid.maxChroma(Space.getSrgb());  // snippet: edges
         System.out.println("max chroma in sRGB: " + num(most.get(0)));
-        Color fitted = vivid.fitChroma(Space.srgb);  // snippet: snap
+        Color fitted = vivid.fitChroma(Space.getSrgb());  // snippet: snap
         show("fitted, in OkLCh", fitted);
 
         section("5. Mixing and gradients");
@@ -166,22 +166,22 @@ public class Tour {
         Color red = Color.parse("red");
         Color blue = Color.parse("blue");
         // Oklab mixes look even; sRGB mixes go dull in the middle.
-        System.out.println("halfway in oklab: " + red.mix(blue, 0.5, Space.oklab).toHex().get(0));
-        System.out.println("halfway in srgb: " + red.mix(blue, 0.5, Space.srgb).toHex().get(0));
+        System.out.println("halfway in oklab: " + red.mix(blue, 0.5, Space.getOklab()).toHex().get(0));
+        System.out.println("halfway in srgb: " + red.mix(blue, 0.5, Space.getSrgb()).toHex().get(0));
 
         // In a space with hue, choose which way around the hue wheel to go.
-        for (HueMethod hue : List.of(HueMethod.shorter, HueMethod.longer, HueMethod.increasing, HueMethod.decreasing)) {
+        for (HueMethod hue : List.of(HueMethod.getShorter(), HueMethod.getLonger(), HueMethod.getIncreasing(), HueMethod.getDecreasing())) {
             System.out.println(
-                "halfway in oklch, " + hue.getName() + ": " + red.mixHue(blue, 0.5, Space.oklch, hue).toHex().get(0));
+                "halfway in oklch, " + hue.getName() + ": " + red.mixHue(blue, 0.5, Space.getOklch(), hue).toHex().get(0));
         }
 
         // Alpha mixes too, premultiplied as in CSS.
-        show("see-through mix", seeThrough.mix(orange, 0.5, Space.oklab));
+        show("see-through mix", seeThrough.mix(orange, 0.5, Space.getOklab()));
 
         // Gradients run through all rows as stops.
-        Color stops = Color.fromList(Space.srgb, List.of(1.0, 0.0, 0.0, 0.0, 0.0, 1.0));
-        System.out.println("gradient: " + String.join(" ", stops.gradient(5, Space.oklab).toHex()));
-        System.out.println("long way: " + String.join(" ", stops.gradientHue(5, Space.oklch, HueMethod.longer).toHex()));
+        Color stops = Color.fromList(Space.getSrgb(), List.of(1.0, 0.0, 0.0, 0.0, 0.0, 1.0));
+        System.out.println("gradient: " + String.join(" ", stops.gradient(5, Space.getOklab()).toHex()));
+        System.out.println("long way: " + String.join(" ", stops.gradientHue(5, Space.getOklch(), HueMethod.getLonger()).toHex()));
 
         section("6. Adjusting");
 
@@ -210,7 +210,7 @@ public class Tour {
         System.out.println("against white " + nums(ratios));
 
         // The lightest steelblue that white text can sit on, at 4.5 or more.
-        Color shade = steel.fitContrast(white, 4.5, Space.srgb);  // snippet: shades
+        Color shade = steel.fitContrast(white, 4.5, Space.getSrgb());  // snippet: shades
         System.out.println("steelblue for white text " + shade.toHex().get(0) + ", " + num(shade.contrast(white).get(0)));
 
         section("8. Channels as lists");
