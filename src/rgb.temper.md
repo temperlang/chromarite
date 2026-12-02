@@ -51,7 +51,7 @@ else gives null.
         i = text.next(i);
       }
       for (; i < end; i = text.next(i)) {
-        digits.add(hexDigit(text[i]) ?? return null);
+        digits.add(hexDigit(text[i])?);
       }
       let count = digits.length;
       let short = count == 3 || count == 4;

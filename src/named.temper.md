@@ -9,7 +9,7 @@ arbitrary set, not evenly spaced in any way, so they make poor palettes.
       if (lower == "transparent") {
         return Color.fromListWithAlpha(Space.srgb, [0.0, 0.0, 0.0, 0.0]);
       }
-      Color.fromList(Space.srgb, intToUnit([namedColors.getOrNull(lower) ?? return null]).toList())
+      Color.fromList(Space.srgb, intToUnit([namedColors.getOrNull(lower)?]).toList())
     }
 
 Lowercases only ASCII letters, which is all color names need.

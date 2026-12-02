@@ -36,8 +36,8 @@ negative chroma or saturation; `color()` channels aren't. A missing channel,
       let close = lower.prev(end);
       if (lower[close] != CLOSE_PAREN) { return null }
       let name = lower.slice(String.begin, open);
-      let tokens = tokenize(lower.slice(lower.next(open), close)) ?? return null;
-      let args = parseArgs(tokens, name) ?? return null;
+      let tokens = tokenize(lower.slice(lower.next(open), close))?;
+      let args = parseArgs(tokens, name)?;
       if (name == "rgb" || name == "rgba") {
         rgbColor(args)
       } else if (name == "hsl" || name == "hsla") {
@@ -134,7 +134,7 @@ Splits lowercase text into tokens, or null for anything else.
           i = text.next(i);
         } else if (startsNumber(text, i)) {
           let numberEnd = scanNumber(text, i);
-          let value = toNumber(text.slice(i, numberEnd)) ?? return null;
+          let value = toNumber(text.slice(i, numberEnd))?;
           i = numberEnd;
           if (i < end && text[i] == PERCENT_SIGN) {
             tokens.add(new CssToken(PERCENT, value, ""));
@@ -335,7 +335,7 @@ Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
     }
 
     let alphaValue(token: CssToken): Float64? {
-      (numberOrPercent(token, 1.0) ?? return null).max(0.0).min(1.0)
+      (numberOrPercent(token, 1.0)?).max(0.0).min(1.0)
     }
 
     let clampTo(x: Float64, low: Float64, high: Float64): Float64 { x.max(low).min(high) }
@@ -347,7 +347,7 @@ Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
       if (alpha == null) {
         Color.fromList(space, channels)
       } else {
-        Color.fromListWithAlpha(space, [channels[0], channels[1], channels[2], alphaValue(alpha) ?? return null])
+        Color.fromListWithAlpha(space, [channels[0], channels[1], channels[2], alphaValue(alpha)?])
       }
     }
 
@@ -362,7 +362,7 @@ all numbers or all percentages.
       }
       let channels = new ListBuilder<Float64>();
       for (let token of tokens) {
-        channels.add(clampTo((numberOrPercent(token, 255.0) ?? return null) / 255.0, 0.0, 1.0));
+        channels.add(clampTo(numberOrPercent(token, 255.0)? / 255.0, 0.0, 1.0));
       }
       finish(Space.srgb, channels.toList(), args)
     }
@@ -376,9 +376,9 @@ numbers out of 100. HSL's negative saturation clamps to 0, as in CSS.
       if (args.legacy && (tokens[1].kind != PERCENT || tokens[2].kind != PERCENT)) {
         return null
       }
-      let h = hueValue(tokens[0]) ?? return null;
-      let a = (numberOrPercent(tokens[1], 100.0) ?? return null) / 100.0;
-      let b = (numberOrPercent(tokens[2], 100.0) ?? return null) / 100.0;
+      let h = hueValue(tokens[0])?;
+      let a = numberOrPercent(tokens[1], 100.0)? / 100.0;
+      let b = numberOrPercent(tokens[2], 100.0)? / 100.0;
       let first = if (space == Space.hsl) { a.max(0.0) } else { a };
       finish(space, [h, first, b], args)
     }
@@ -389,9 +389,9 @@ LCH and OkLCh: lightness clamped to 0 up to `lightnessFull`, chroma where
     let lchColor(space: Space, args: CssArgs, lightnessFull: Float64, chromaFull: Float64): Color? {
       let tokens = args.channels;
       if (tokens.length != 3) { return null }
-      let l = clampTo(numberOrPercent(tokens[0], lightnessFull) ?? (return null), 0.0, lightnessFull);
-      let c = (numberOrPercent(tokens[1], chromaFull) ?? return null).max(0.0);
-      finish(space, [l, c, hueValue(tokens[2]) ?? return null], args)
+      let l = clampTo(numberOrPercent(tokens[0], lightnessFull)?, 0.0, lightnessFull);
+      let c = (numberOrPercent(tokens[1], chromaFull)?).max(0.0);
+      finish(space, [l, c, hueValue(tokens[2])?], args)
     }
 
 Lab and Oklab: lightness clamped to its range, then `a` and `b`, where 100%
@@ -400,9 +400,9 @@ is `abFull`.
     let labColor(space: Space, args: CssArgs, lightnessFull: Float64, abFull: Float64): Color? {
       let tokens = args.channels;
       if (tokens.length != 3) { return null }
-      let l = clampTo(numberOrPercent(tokens[0], lightnessFull) ?? (return null), 0.0, lightnessFull);
-      let a = numberOrPercent(tokens[1], abFull) ?? return null;
-      let b = numberOrPercent(tokens[2], abFull) ?? return null;
+      let l = clampTo(numberOrPercent(tokens[0], lightnessFull)?, 0.0, lightnessFull);
+      let a = numberOrPercent(tokens[1], abFull)?;
+      let b = numberOrPercent(tokens[2], abFull)?;
       finish(space, [l, a, b], args)
     }
 
@@ -411,11 +411,11 @@ is `abFull`.
     let predefinedColor(args: CssArgs): Color? {
       let tokens = args.channels;
       if (tokens.length != 4 || tokens[0].kind != IDENT) { return null }
-      let space = predefinedSpace(tokens[0].text) ?? return null;
+      let space = predefinedSpace(tokens[0].text)?;
       let channels = [
-        numberOrPercent(tokens[1], 1.0) ?? (return null),
-        numberOrPercent(tokens[2], 1.0) ?? (return null),
-        numberOrPercent(tokens[3], 1.0) ?? (return null),
+        numberOrPercent(tokens[1], 1.0)?,
+        numberOrPercent(tokens[2], 1.0)?,
+        numberOrPercent(tokens[3], 1.0)?,
       ];
       finish(space, channels, args)
     }
