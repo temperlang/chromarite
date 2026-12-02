@@ -11,7 +11,7 @@ Accepts hex (`#rgb` through `#rrggbbaa`), named colors, and the functions
 (`rgb(255 128 0 / 50%)`) or legacy comma syntax for `rgb()` and `hsl()`
 (`rgba(255, 128, 0, 0.5)`). The result is in the matching Chromarite space,
 such as `Space.oklch` for `oklch()`, with alpha only if given. Anything else
-bubbles, including `currentcolor`, system colors, and relative colors like
+gives null, including `currentcolor`, system colors, and relative colors like
 `oklch(from red l c h)`.
 
 Units follow Chromarite rather than CSS: channels are 0 to 1 where CSS uses
@@ -21,9 +21,9 @@ gives `[180, 0.5, 0.5]`. Lab and LCH keep CSS's 0 to 100 lightness. As in CSS,
 negative chroma or saturation; `color()` channels aren't. A missing channel,
 `none`, becomes 0, as for an achromatic hue elsewhere in Chromarite.
 
-    let parseCssColor(text: String): Color throws Bubble {
+    let parseCssColor(text: String): Color? {
       let lower = asciiLower(trimCss(text));
-      if (lower.isEmpty) { bubble() }
+      if (lower.isEmpty) { return null }
       if (lower[String.begin] == HASH) {
         return parseHex(lower);
       }
@@ -34,9 +34,10 @@ negative chroma or saturation; `color()` channels aren't. A missing channel,
         return parseNamed(lower);
       }
       let close = lower.prev(end);
-      if (lower[close] != CLOSE_PAREN) { bubble() }
+      if (lower[close] != CLOSE_PAREN) { return null }
       let name = lower.slice(String.begin, open);
-      let args = parseArgs(tokenize(lower.slice(lower.next(open), close)), name);
+      let tokens = tokenize(lower.slice(lower.next(open), close)) ?? return null;
+      let args = parseArgs(tokens, name) ?? return null;
       if (name == "rgb" || name == "rgba") {
         rgbColor(args)
       } else if (name == "hsl" || name == "hsla") {
@@ -54,7 +55,7 @@ negative chroma or saturation; `color()` channels aren't. A missing channel,
       } else if (name == "color") {
         predefinedColor(args)
       } else {
-        bubble()
+        return null
       }
     }
 
@@ -115,9 +116,9 @@ Code points for the characters that matter.
       text.slice(begin, end)
     }
 
-Splits lowercase text into tokens, bubbling on anything else.
+Splits lowercase text into tokens, or null for anything else.
 
-    let tokenize(text: String): List<CssToken> throws Bubble {
+    let tokenize(text: String): List<CssToken>? {
       let tokens = new ListBuilder<CssToken>();
       var i = String.begin;
       let end = text.end;
@@ -133,7 +134,7 @@ Splits lowercase text into tokens, bubbling on anything else.
           i = text.next(i);
         } else if (startsNumber(text, i)) {
           let numberEnd = scanNumber(text, i);
-          let value = toNumber(text.slice(i, numberEnd));
+          let value = toNumber(text.slice(i, numberEnd)) ?? return null;
           i = numberEnd;
           if (i < end && text[i] == PERCENT_SIGN) {
             tokens.add(new CssToken(PERCENT, value, ""));
@@ -150,7 +151,7 @@ Splits lowercase text into tokens, bubbling on anything else.
           tokens.add(new CssToken(IDENT, 0.0, text.slice(i, identEnd)));
           i = identEnd;
         } else {
-          bubble();
+          return null;
         }
       }
       tokens.toList()
@@ -210,7 +211,7 @@ fraction), then an optional exponent.
 Adds a leading 0 before a bare fraction, such as `.5` or `-.5`, for
 `toFloat64` in every backend.
 
-    let toNumber(text: String): Float64 throws Bubble {
+    let toNumber(text: String): Float64? {
       var sign = "";
       var begin = String.begin;
       if (text[begin] == PLUS || text[begin] == MINUS) {
@@ -234,7 +235,7 @@ values and no `none`.
       public legacy: Boolean,
     ) {}
 
-    let parseArgs(tokens: List<CssToken>, name: String): CssArgs throws Bubble {
+    let parseArgs(tokens: List<CssToken>, name: String): CssArgs? {
       var commas = false;
       for (let token of tokens) {
         if (token.kind == COMMA_TOKEN) { commas = true; }
@@ -246,13 +247,13 @@ values and no `none`.
       }
     }
 
-    let parseModernArgs(tokens: List<CssToken>): CssArgs throws Bubble {
+    let parseModernArgs(tokens: List<CssToken>): CssArgs? {
       let channels = new ListBuilder<CssToken>();
       var slash = -1;
       for (var i = 0; i < tokens.length; i += 1) {
         let token = tokens[i];
         if (token.kind == SLASH_TOKEN) {
-          if (slash >= 0) { bubble() }
+          if (slash >= 0) { return null }
           slash = i;
         } else if (slash < 0) {
           channels.add(token);
@@ -261,26 +262,26 @@ values and no `none`.
       if (slash < 0) {
         new CssArgs(channels.toList(), null, false)
       } else {
-        if (slash != tokens.length - 2) { bubble() }
+        if (slash != tokens.length - 2) { return null }
         new CssArgs(channels.toList(), tokens[slash + 1], false)
       }
     }
 
-    let parseLegacyArgs(tokens: List<CssToken>, name: String): CssArgs throws Bubble {
-      if (name != "rgb" && name != "rgba" && name != "hsl" && name != "hsla") { bubble() }
+    let parseLegacyArgs(tokens: List<CssToken>, name: String): CssArgs? {
+      if (name != "rgb" && name != "rgba" && name != "hsl" && name != "hsla") { return null }
       let values = new ListBuilder<CssToken>();
       for (var i = 0; i < tokens.length; i += 1) {
         let token = tokens[i];
         let shouldBeComma = i % 2 == 1;
         let isComma = token.kind == COMMA_TOKEN;
-        if (isComma && !shouldBeComma || !isComma && shouldBeComma) { bubble() }
+        if (isComma && !shouldBeComma || !isComma && shouldBeComma) { return null }
         if (token.kind == SLASH_TOKEN || (token.kind == IDENT && token.text == "none")) {
-          bubble()
+          return null
         }
         if (!shouldBeComma) { values.add(token) }
       }
       let count = values.length;
-      if (tokens.length % 2 == 0 || (count != 3 && count != 4)) { bubble() }
+      if (tokens.length % 2 == 0 || (count != 3 && count != 4)) { return null }
       let list = values.toList();
       if (count == 4) {
         new CssArgs(list.slice(0, 3), list[3], true)
@@ -294,7 +295,7 @@ values and no `none`.
 A number as is, or a percentage scaled so 100% is `percentFull`, with
 `none` as 0.
 
-    let numberOrPercent(token: CssToken, percentFull: Float64): Float64 throws Bubble {
+    let numberOrPercent(token: CssToken, percentFull: Float64): Float64? {
       if (token.kind == NUMBER) {
         token.value
       } else if (token.kind == PERCENT) {
@@ -302,14 +303,14 @@ A number as is, or a percentage scaled so 100% is `percentFull`, with
       } else if (token.kind == IDENT && token.text == "none") {
         0.0
       } else {
-        bubble()
+        return null
       }
     }
 
 Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
 360.
 
-    let hueValue(token: CssToken): Float64 throws Bubble {
+    let hueValue(token: CssToken): Float64? {
       let degrees = if (token.kind == NUMBER) {
         token.value
       } else if (token.kind == DIMENSION) {
@@ -323,45 +324,45 @@ Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
         } else if (unit == "turn") {
           token.value * 360.0
         } else {
-          bubble()
+          return null
         }
       } else if (token.kind == IDENT && token.text == "none") {
         0.0
       } else {
-        bubble()
+        return null
       };
       wrap(degrees, 360.0)
     }
 
-    let alphaValue(token: CssToken): Float64 throws Bubble {
-      numberOrPercent(token, 1.0).max(0.0).min(1.0)
+    let alphaValue(token: CssToken): Float64? {
+      (numberOrPercent(token, 1.0) ?? return null).max(0.0).min(1.0)
     }
 
     let clampTo(x: Float64, low: Float64, high: Float64): Float64 { x.max(low).min(high) }
 
 ### Functions
 
-    let finish(space: Space, channels: List<Float64>, args: CssArgs): Color throws Bubble {
+    let finish(space: Space, channels: List<Float64>, args: CssArgs): Color? {
       let alpha = args.alpha;
       if (alpha == null) {
         Color.fromList(space, channels)
       } else {
-        Color.fromListWithAlpha(space, [channels[0], channels[1], channels[2], alphaValue(alpha)])
+        Color.fromListWithAlpha(space, [channels[0], channels[1], channels[2], alphaValue(alpha) ?? return null])
       }
     }
 
 `rgb()` channels are 0 to 255 or percentages, clamped. Legacy syntax needs
 all numbers or all percentages.
 
-    let rgbColor(args: CssArgs): Color throws Bubble {
+    let rgbColor(args: CssArgs): Color? {
       let tokens = args.channels;
-      if (tokens.length != 3) { bubble() }
+      if (tokens.length != 3) { return null }
       if (args.legacy && (tokens[1].kind != tokens[0].kind || tokens[2].kind != tokens[0].kind)) {
-        bubble()
+        return null
       }
       let channels = new ListBuilder<Float64>();
       for (let token of tokens) {
-        channels.add(clampTo(numberOrPercent(token, 255.0) / 255.0, 0.0, 1.0));
+        channels.add(clampTo((numberOrPercent(token, 255.0) ?? return null) / 255.0, 0.0, 1.0));
       }
       finish(Space.srgb, channels.toList(), args)
     }
@@ -369,15 +370,15 @@ all numbers or all percentages.
 HSL and HWB: hue, then two channels as percentages, or in modern syntax
 numbers out of 100. HSL's negative saturation clamps to 0, as in CSS.
 
-    let hueFirstColor(space: Space, args: CssArgs): Color throws Bubble {
+    let hueFirstColor(space: Space, args: CssArgs): Color? {
       let tokens = args.channels;
-      if (tokens.length != 3) { bubble() }
+      if (tokens.length != 3) { return null }
       if (args.legacy && (tokens[1].kind != PERCENT || tokens[2].kind != PERCENT)) {
-        bubble()
+        return null
       }
-      let h = hueValue(tokens[0]);
-      let a = numberOrPercent(tokens[1], 100.0) / 100.0;
-      let b = numberOrPercent(tokens[2], 100.0) / 100.0;
+      let h = hueValue(tokens[0]) ?? return null;
+      let a = (numberOrPercent(tokens[1], 100.0) ?? return null) / 100.0;
+      let b = (numberOrPercent(tokens[2], 100.0) ?? return null) / 100.0;
       let first = if (space == Space.hsl) { a.max(0.0) } else { a };
       finish(space, [h, first, b], args)
     }
@@ -385,41 +386,41 @@ numbers out of 100. HSL's negative saturation clamps to 0, as in CSS.
 LCH and OkLCh: lightness clamped to 0 up to `lightnessFull`, chroma where
 100% is `chromaFull` and negative clamps to 0, then hue.
 
-    let lchColor(space: Space, args: CssArgs, lightnessFull: Float64, chromaFull: Float64): Color throws Bubble {
+    let lchColor(space: Space, args: CssArgs, lightnessFull: Float64, chromaFull: Float64): Color? {
       let tokens = args.channels;
-      if (tokens.length != 3) { bubble() }
-      let l = clampTo(numberOrPercent(tokens[0], lightnessFull), 0.0, lightnessFull);
-      let c = numberOrPercent(tokens[1], chromaFull).max(0.0);
-      finish(space, [l, c, hueValue(tokens[2])], args)
+      if (tokens.length != 3) { return null }
+      let l = clampTo(numberOrPercent(tokens[0], lightnessFull) ?? (return null), 0.0, lightnessFull);
+      let c = (numberOrPercent(tokens[1], chromaFull) ?? return null).max(0.0);
+      finish(space, [l, c, hueValue(tokens[2]) ?? return null], args)
     }
 
 Lab and Oklab: lightness clamped to its range, then `a` and `b`, where 100%
 is `abFull`.
 
-    let labColor(space: Space, args: CssArgs, lightnessFull: Float64, abFull: Float64): Color throws Bubble {
+    let labColor(space: Space, args: CssArgs, lightnessFull: Float64, abFull: Float64): Color? {
       let tokens = args.channels;
-      if (tokens.length != 3) { bubble() }
-      let l = clampTo(numberOrPercent(tokens[0], lightnessFull), 0.0, lightnessFull);
-      let a = numberOrPercent(tokens[1], abFull);
-      let b = numberOrPercent(tokens[2], abFull);
+      if (tokens.length != 3) { return null }
+      let l = clampTo(numberOrPercent(tokens[0], lightnessFull) ?? (return null), 0.0, lightnessFull);
+      let a = numberOrPercent(tokens[1], abFull) ?? return null;
+      let b = numberOrPercent(tokens[2], abFull) ?? return null;
       finish(space, [l, a, b], args)
     }
 
 `color(space c1 c2 c3)`, where 100% is 1, unclamped.
 
-    let predefinedColor(args: CssArgs): Color throws Bubble {
+    let predefinedColor(args: CssArgs): Color? {
       let tokens = args.channels;
-      if (tokens.length != 4 || tokens[0].kind != IDENT) { bubble() }
-      let space = predefinedSpace(tokens[0].text);
+      if (tokens.length != 4 || tokens[0].kind != IDENT) { return null }
+      let space = predefinedSpace(tokens[0].text) ?? return null;
       let channels = [
-        numberOrPercent(tokens[1], 1.0),
-        numberOrPercent(tokens[2], 1.0),
-        numberOrPercent(tokens[3], 1.0),
+        numberOrPercent(tokens[1], 1.0) ?? (return null),
+        numberOrPercent(tokens[2], 1.0) ?? (return null),
+        numberOrPercent(tokens[3], 1.0) ?? (return null),
       ];
       finish(space, channels, args)
     }
 
-    let predefinedSpace(name: String): Space throws Bubble {
+    let predefinedSpace(name: String): Space? {
       if (name == "srgb") {
         Space.srgb
       } else if (name == "srgb-linear") {
@@ -437,7 +438,7 @@ is `abFull`.
       } else if (name == "xyz-d50") {
         Space.xyzD50
       } else {
-        bubble()
+        return null
       }
     }
 
@@ -447,9 +448,9 @@ Each row as CSS in this color's own space, such as `oklch(0.7 0.1 180)`,
 with ` / alpha` if alpha is given, rounded enough to round trip closely.
 sRGB within range uses `rgb()`, out of range `color(srgb ...)`, since
 `rgb()` clamps. HSV, which CSS lacks, is written as sRGB. Spaces defined
-outside Chromarite bubble.
+outside Chromarite panic.
 
-    let cssStrings(color: Color): List<String> throws Bubble {
+    let cssStrings(color: Color): List<String> {
       let source = if (color.space == Space.hsv) { color.toSpace(Space.srgb) } else { color };
       let space = source.space;
       let rows = rowsOf(source);
@@ -483,7 +484,7 @@ outside Chromarite bubble.
       builder.toList()
     }
 
-    let predefinedName(space: Space): String throws Bubble {
+    let predefinedName(space: Space): String {
       when (space) {
         Space.srgb -> "srgb";
         Space.srgbLinear -> "srgb-linear";
@@ -493,7 +494,7 @@ outside Chromarite bubble.
         Space.rec2020 -> "rec2020";
         Space.xyzD65 -> "xyz-d65";
         Space.xyzD50 -> "xyz-d50";
-        else -> bubble();
+        else -> panic();
       }
     }
 
@@ -511,11 +512,11 @@ backend, unlike float `toString`.
         x.toString()
       } else {
         let magnitude = scaled.abs();
-        let whole = ((magnitude / scale) orelse panic()).floor();
+        let whole = (magnitude / scale).floor();
         var fraction = magnitude - whole * scale;
         var digits = places;
-        while (digits > 0 && fraction - ((fraction / 10.0) orelse panic()).floor() * 10.0 == 0.0) {
-          fraction = ((fraction / 10.0) orelse panic()).floor();
+        while (digits > 0 && fraction - (fraction / 10.0).floor() * 10.0 == 0.0) {
+          fraction = (fraction / 10.0).floor();
           digits -= 1;
         }
         let sign = if (scaled < 0.0) { "-" } else { "" };
@@ -532,47 +533,47 @@ backend, unlike float `toString`.
 ## Tests
 
     test("parse rgb") { test =>
-      assertColors(test, Color.parse("rgb(255 128 0)"), Color.fromList(Space.srgb, [1.0, 128.0 / 255.0, 0.0]));
-      let half = Color.parse("rgb(100% 50% 0% / 50%)");
+      assertColors(test, parsed("rgb(255 128 0)"), Color.fromList(Space.srgb, [1.0, 128.0 / 255.0, 0.0]));
+      let half = parsed("rgb(100% 50% 0% / 50%)");
       assertColors(test, half, Color.fromList(Space.srgb, [1.0, 0.5, 0.0]));
       assert(half.alphaAt(0) == 0.5);
-      let legacy = Color.parse("  RGBA(255, 0, 0, 0.25) ");
+      let legacy = parsed("  RGBA(255, 0, 0, 0.25) ");
       assertColors(test, legacy, Color.fromList(Space.srgb, [1.0, 0.0, 0.0]));
       assert(legacy.alphaAt(0) == 0.25);
-      assertColors(test, Color.parse("rgb(300 -10 none)"), Color.fromList(Space.srgb, [1.0, 0.0, 0.0]));
-      let opaque = Color.parse("rgb(1 2 3)").alpha == null;
+      assertColors(test, parsed("rgb(300 -10 none)"), Color.fromList(Space.srgb, [1.0, 0.0, 0.0]));
+      let opaque = parsed("rgb(1 2 3)").alpha == null;
       assert(opaque);
     }
 
     test("parse hsl and hwb") { test =>
-      assertColors(test, Color.parse("hsl(120deg 100% 50%)"), Color.fromList(Space.hsl, [120.0, 1.0, 0.5]));
-      assertColors(test, Color.parse("hsl(0.5turn 50 25)"), Color.fromList(Space.hsl, [180.0, 0.5, 0.25]));
-      assertColors(test, Color.parse("hsla(-90, 10%, 20%, 1)"), Color.fromList(Space.hsl, [270.0, 0.1, 0.2]));
-      assertColors(test, Color.parse("hwb(200grad 20% 30%)"), Color.fromList(Space.hwb, [180.0, 0.2, 0.3]));
+      assertColors(test, parsed("hsl(120deg 100% 50%)"), Color.fromList(Space.hsl, [120.0, 1.0, 0.5]));
+      assertColors(test, parsed("hsl(0.5turn 50 25)"), Color.fromList(Space.hsl, [180.0, 0.5, 0.25]));
+      assertColors(test, parsed("hsla(-90, 10%, 20%, 1)"), Color.fromList(Space.hsl, [270.0, 0.1, 0.2]));
+      assertColors(test, parsed("hwb(200grad 20% 30%)"), Color.fromList(Space.hwb, [180.0, 0.2, 0.3]));
     }
 
     test("parse lab, lch, oklab and oklch") { test =>
-      assertColors(test, Color.parse("lab(50% 40 -20)"), Color.fromList(Space.lab, [50.0, 40.0, -20.0]));
-      assertColors(test, Color.parse("lch(50 100% 270deg)"), Color.fromList(Space.lch, [50.0, 150.0, 270.0]));
-      assertColors(test, Color.parse("oklab(50% 25% -25%)"), Color.fromList(Space.oklab, [0.5, 0.1, -0.1]));
-      assertColors(test, Color.parse("oklch(0.7 0.1 180)"), Color.fromList(Space.oklch, [0.7, 0.1, 180.0]));
-      assertColors(test, Color.parse("oklch(.5 none 1.5708rad)"), Color.fromList(Space.oklch, [0.5, 0.0, 1.5708 * 180.0 / Float64.pi]));
-      assertColors(test, Color.parse("oklch(120% -0.1 0)"), Color.fromList(Space.oklch, [1.0, 0.0, 0.0]));
+      assertColors(test, parsed("lab(50% 40 -20)"), Color.fromList(Space.lab, [50.0, 40.0, -20.0]));
+      assertColors(test, parsed("lch(50 100% 270deg)"), Color.fromList(Space.lch, [50.0, 150.0, 270.0]));
+      assertColors(test, parsed("oklab(50% 25% -25%)"), Color.fromList(Space.oklab, [0.5, 0.1, -0.1]));
+      assertColors(test, parsed("oklch(0.7 0.1 180)"), Color.fromList(Space.oklch, [0.7, 0.1, 180.0]));
+      assertColors(test, parsed("oklch(.5 none 1.5708rad)"), Color.fromList(Space.oklch, [0.5, 0.0, 1.5708 * 180.0 / Float64.pi]));
+      assertColors(test, parsed("oklch(120% -0.1 0)"), Color.fromList(Space.oklch, [1.0, 0.0, 0.0]));
     }
 
     test("parse color and others") { test =>
-      assertColors(test, Color.parse("color(display-p3 1 50% 0)"), Color.fromList(Space.displayP3, [1.0, 0.5, 0.0]));
-      assertColors(test, Color.parse("color(xyz 0.2 0.3 0.4)"), Color.fromList(Space.xyzD65, [0.2, 0.3, 0.4]));
-      assertColors(test, Color.parse("color(srgb 1.2 -0.1 0.5e0)"), Color.fromList(Space.srgb, [1.2, -0.1, 0.5]));
-      assert(Color.parse("RebeccaPurple").toHex()[0] == "#663399");
-      assert(Color.parse("#0f08").toHex()[0] == "#00ff0088");
+      assertColors(test, parsed("color(display-p3 1 50% 0)"), Color.fromList(Space.displayP3, [1.0, 0.5, 0.0]));
+      assertColors(test, parsed("color(xyz 0.2 0.3 0.4)"), Color.fromList(Space.xyzD65, [0.2, 0.3, 0.4]));
+      assertColors(test, parsed("color(srgb 1.2 -0.1 0.5e0)"), Color.fromList(Space.srgb, [1.2, -0.1, 0.5]));
+      assert(parsed("RebeccaPurple").toHex()[0] == "#663399");
+      assert(parsed("#0f08").toHex()[0] == "#00ff0088");
       for (let bad of [
         "", "rgb(1 2)", "rgb(1, 2 3)", "rgb(1 2 3", "foo(1 2 3)", "hsl(1 2 3 4)",
         "rgb(1 2 3 /)", "rgb(1 2 3 / 4 / 5)", "lab(1, 2, 3)", "color(cmyk 1 2 3)",
         "rgb(1 2 3) x", "oklch(0.5 0.1 10px)", "rgb(none, 0, 0)", "currentcolor",
         "rgb(255, 50%, 0)", "hsl(120, 50, 50)",
       ]) {
-        assert(do { Color.parse(bad); false } orelse true) { "should fail: ${bad}" }
+        assert(Color.parse(bad) == null) { "should fail: ${bad}" }
       }
     }
 
@@ -595,7 +596,7 @@ Formatting then parsing gives back about the same color in every space.
         Space.rec2020, Space.xyzD65, Space.xyzD50,
       ]) {
         let color = srgb.toSpace(space);
-        let back = Color.parse(color.toCss()[0]);
+        let back = parsed(color.toCss()[0]);
         assert(back.space == space);
         assertConvertColors(test, back, srgb);
         assert(back.alphaAt(0) == 0.8);

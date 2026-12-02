@@ -81,16 +81,11 @@ foreach (var text in new[]
     "color(rec2020 0 1 0)",
 })
 {
-    Show(text, Color.Parse(text));
+    Show(text, Color.Parse(text)!);
 }
 
-// Text that isn't a color fails.
-try
-{
-    Color.Parse("not a color");
-    Console.WriteLine("parsed?");
-}
-catch (Exception)
+// Text that isn't a color gives null.
+if (Color.Parse("not a color") is null)
 {
     Console.WriteLine("'not a color' fails to parse");
 }
@@ -125,8 +120,8 @@ foreach (var space in spaces)
 Section("3. Formatting");
 
 // Hex and ints fit colors into sRGB first; CSS keeps each color's space.
-var mixed = Color.Parse("oklch(70% 0.15 200 / 50%)");  // snippet: parse
-foreach (var color in new[] { orange, seeThrough, pair, mixed, Color.Parse("color(display-p3 1 0 0)") })
+var mixed = Color.Parse("oklch(70% 0.15 200 / 50%)")!;  // snippet: parse
+foreach (var color in new[] { orange, seeThrough, pair, mixed, Color.Parse("color(display-p3 1 0 0)")! })
 {
     var hexes = color.ToHex();  // snippet: format
     var css = color.ToCss();  // snippet: format
@@ -168,8 +163,8 @@ Show("fitted, in OkLCh", fitted);
 
 Section("5. Mixing and gradients");
 
-var red = Color.Parse("red");
-var blue = Color.Parse("blue");
+var red = Color.Parse("red")!;
+var blue = Color.Parse("blue")!;
 // Oklab mixes look even; sRGB mixes go dull in the middle.
 Console.WriteLine($"halfway in oklab: {red.Mix(blue, 0.5, Space.Oklab).ToHex()[0]}");
 Console.WriteLine($"halfway in srgb: {red.Mix(blue, 0.5, Space.Srgb).ToHex()[0]}");
@@ -191,7 +186,7 @@ Console.WriteLine($"long way: {string.Join(" ", stops.GradientHue(5, Space.Oklch
 Section("6. Adjusting");
 
 // Adjustments happen in OkLCh, so equal steps look equal.
-var steel = Color.Parse("steelblue");  // snippet: harmony, shades
+var steel = Color.Parse("steelblue")!;  // snippet: harmony, shades
 Console.WriteLine($"steelblue {steel.ToHex()[0]}");
 var lighter = steel.Lighten(0.1);  // snippet: shades
 var darker = steel.Lighten(-0.1);  // snippet: shades
@@ -207,7 +202,7 @@ Section("7. Contrast");
 
 // Relative luminance and contrast ratios, as WCAG defines them. Text needs
 // 4.5 or more against its background for normal sizes.
-var white = Color.Parse("white");  // snippet: contrast, shades
+var white = Color.Parse("white")!;  // snippet: contrast, shades
 var texts = Color.FromRgbInts(new[] { 0x000000, 0x767676, 0x999999 });  // snippet: contrast
 var ratios = texts.Contrast(white);  // snippet: contrast
 Console.WriteLine($"luminance {Nums(texts.Luminance())}");
@@ -225,14 +220,3 @@ Console.WriteLine($"row 1, channel 2: {Num(pair.Get(1, 2))}");
 Console.WriteLine($"values {Nums(pair.ToList())}");
 Console.WriteLine($"doubled {Nums(pair.Map(x => x * 2).ToList())}");
 Console.WriteLine($"with alpha {Nums(seeThrough.ToListWithAlpha())}");
-
-// Reading past the end fails.
-try
-{
-    pair.Get(0, 5);
-    Console.WriteLine("got?");
-}
-catch (Exception)
-{
-    Console.WriteLine("channel 5 doesn't exist");
-}

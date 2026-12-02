@@ -19,6 +19,12 @@ Hardcode the tolerance we expect for our color operations.
       }
     }
 
+### Parsed
+
+Parses CSS color text that tests know is valid.
+
+    let parsed(text: String): Color { Color.parse(text) ?? panic() }
+
 ### Assert Color Conversion
 
 Assert color lists and also conversion from one space to another.
@@ -29,14 +35,14 @@ Assert color lists and also conversion from one space to another.
         let iText = i.toString();
         for (var j = 0; j < actual.width; j += 1) {
           let label = "[${iText}, ${j}]";
-          assertNear(test, label, actual[i, j], expected[i, j]) orelse panic();
+          assertNear(test, label, actual[i, j], expected[i, j]);
         }
       }
     }
 
     let assertConvertColors(
       test: Test, source: Color, expected: Color
-    ): Void throws Bubble {
+    ): Void {
       assertColors(test, source.toSpace(expected.space), expected);
     }
 

@@ -31,8 +31,8 @@ types in the future.
 
       public nrows: Int = do {
         if (ncols <= 0) { panic() }
-        if (((values.length % ncols) orelse panic()) != 0) { panic() }
-        (values.length / ncols) orelse panic()
+        if (values.length % ncols != 0) { panic() }
+        (values.length / ncols)
       };
 
 ## Single-Row Factory
@@ -47,14 +47,14 @@ For convenience, provide a factory method for single-row matrices.
 
 Get by full coordinates.
 
-      public get(i: Int, j: Int): Float64 throws Bubble {
-        if (j >= ncols) { bubble() }
+      public get(i: Int, j: Int): Float64 {
+        if (j >= ncols) { panic() }
         values[i * ncols + j]
       }
 
 Or by flat.
 
-      public at(i: Int): Float64 throws Bubble { values[i] }
+      public at(i: Int): Float64 { values[i] }
 
 ## Flat Values
 
@@ -87,8 +87,8 @@ returns a new `List`. If you pass in a buffer, if its length is less than
       m: Matrix,
       i: Int,
       buffer: ListBuilder<Float64>? = null,
-    ): Listed<Float64> throws Bubble {
-      if (i >= m.nrows) { bubble() }
+    ): Listed<Float64> {
+      if (i >= m.nrows) { panic() }
       let ncols = m.ncols;
       let values = m.toList();
       let offset = i * ncols;
@@ -120,7 +120,7 @@ values, then panic.
       let buffer = new ListBuilder<Float64>();
       var ncols = 0;
       for (var i = 0; i < m.nrows; i += 1) {
-        build(matrixRow(m, i, buffer) orelse panic(), builder);
+        build(matrixRow(m, i, buffer), builder);
         if (i == 0) {
           ncols = builder.length;
         } else if (builder.length != (i + 1) * ncols) {
@@ -136,20 +136,20 @@ Or to create a list of whatever by row.
       let builder = new ListBuilder<T>();
       let buffer = new ListBuilder<Float64>();
       for (var i = 0; i < m.nrows; i += 1) {
-        builder.add(transform(matrixRow(m, i, buffer) orelse panic()));
+        builder.add(transform(matrixRow(m, i, buffer)));
       }
       builder.toList()
     }
 
 ### Matrix Multiply
 
-    let times(a: Matrix, b: Matrix): Matrix throws Bubble {
-      if (a.ncols != b.nrows) { bubble() }
+    let times(a: Matrix, b: Matrix): Matrix {
+      if (a.ncols != b.nrows) { panic() }
       mapRows(a) { row, builder =>
         for (var k = 0; k < b.ncols; k += 1) {
           var sum = 0.0;
           for (var j = 0; j < a.ncols; j += 1) {
-            sum += (row[j] * b[j, k]) orelse panic();
+            sum += row[j] * b[j, k];
           }
           builder.add(sum);
         }
@@ -164,7 +164,7 @@ TODO Internal stride wrangling to support no-copy transpose?
       let builder = new ListBuilder<Float64>();
       for (var j = 0; j < m.ncols; j += 1) {
         for (var i = 0; i < m.nrows; i += 1) {
-          builder.add(m[i, j] orelse panic());
+          builder.add(m[i, j]);
         }
       }
       new Matrix(m.nrows, builder.toList())

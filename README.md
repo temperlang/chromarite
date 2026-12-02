@@ -12,11 +12,11 @@ In Temper, and the same API in each [supported language](#languages):
 let red = Color.fromList(Space.srgb, [1.0, 0.0, 0.0]);
 let lch = red.toSpace(Space.oklch).toList(); // About [0.628, 0.258, 29.23]
 
-// Parse any CSS color, and format as hex or CSS.
-let purple = Color.parse("rebeccapurple");
+// Parse any CSS color (null if it isn't one), and format as hex or CSS.
+let purple = Color.parse("rebeccapurple") ?? red;
 console.log(purple.toHex()[0]); // #663399
 console.log(purple.toCss()[0]); // rgb(102 51 153)
-let teal = Color.parse("oklch(65% 0.1 200 / 80%)");
+let teal = Color.parse("oklch(65% 0.1 200 / 80%)") ?? red;
 console.log(teal.toHex()[0]); // #2ba1a7cc
 
 // Many colors at once, one per row, with alpha after each row's channels.

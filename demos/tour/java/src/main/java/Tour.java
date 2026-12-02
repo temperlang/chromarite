@@ -85,11 +85,8 @@ public class Tour {
             show(text, Color.parse(text));
         }
 
-        // Text that isn't a color fails.
-        try {
-            Color.parse("not a color");
-            System.out.println("parsed?");
-        } catch (RuntimeException e) {
+        // Text that isn't a color gives null.
+        if (Color.parse("not a color") == null) {
             System.out.println("'not a color' fails to parse");
         }
 
@@ -221,13 +218,5 @@ public class Tour {
         System.out.println("values " + nums(pair.toList()));
         System.out.println("doubled " + nums(pair.map(x -> x * 2).toList()));
         System.out.println("with alpha " + nums(seeThrough.toListWithAlpha()));
-
-        // Reading past the end fails.
-        try {
-            pair.get(0, 5);
-            System.out.println("got?");
-        } catch (RuntimeException e) {
-            System.out.println("channel 5 doesn't exist");
-        }
     }
 }

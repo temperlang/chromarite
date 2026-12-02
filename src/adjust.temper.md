@@ -15,7 +15,7 @@ Grays keep hue 0, as elsewhere in Chromarite.
 
     let adjustLch(
       color: Color, lightness: Float64, chromaFactor: Float64, degrees: Float64,
-    ): Matrix throws Bubble {
+    ): Matrix {
       let lch = rowsOf(color.toSpace(Space.oklch));
       let adjusted = mapRows(lch) { row, builder =>
         do {
@@ -23,7 +23,7 @@ Grays keep hue 0, as elsewhere in Chromarite.
           builder.add(row[0] + lightness);
           builder.add(chroma);
           builder.add(if (chroma == 0.0) { 0.0 } else { wrap(row[2] + degrees, 360.0) });
-        } orelse panic();
+        };
       };
       convertRows(adjusted, Space.oklch, color.space)
     }
@@ -63,7 +63,7 @@ Relative luminance is CIE Y, from linear sRGB. That's WCAG's formula, with
 the sRGB curve as CSS defines it, which WCAG 2.2 also uses. Colors outside
 sRGB are gamut-mapped first, since WCAG is about displayed colors.
 
-    let luminanceRows(color: Color): List<Float64> throws Bubble {
+    let luminanceRows(color: Color): List<Float64> {
       let xyz = rowsOf(color.toGamut(Space.srgb).toSpace(Space.xyzD65));
       let builder = new ListBuilder<Float64>();
       for (var i = 0; i < color.length; i += 1) {
@@ -75,7 +75,7 @@ sRGB are gamut-mapped first, since WCAG is about displayed colors.
 Either color may have one row, used for every row of the other; otherwise
 their lengths must match, or this panics.
 
-    let contrastRows(a: Color, b: Color): List<Float64> throws Bubble {
+    let contrastRows(a: Color, b: Color): List<Float64> {
       let length = if (a.length == b.length || b.length == 1) {
         a.length
       } else if (a.length == 1) {
@@ -143,7 +143,7 @@ way only for rows whose colorfulness puts them far from that.
 
     let fitContrastRows(
       color: Color, against: Color, ratio: Float64, space: Space,
-    ): Matrix throws Bubble {
+    ): Matrix {
       let n = color.length;
       if (against.length != 1 && against.length != n) { panic() }
       let lch = rowsOf(color.toSpace(Space.oklch));
@@ -254,7 +254,7 @@ Check both sides of every bracket in one try, widening any that miss.
 
 The OkLCh rows with new lightness, chroma fitted to `space`.
 
-    let lightnessIn(lch: Matrix, lightness: List<Float64>, space: Space): Color throws Bubble {
+    let lightnessIn(lch: Matrix, lightness: List<Float64>, space: Space): Color {
       let values = new ListBuilder<Float64>();
       for (var i = 0; i < lch.nrows; i += 1) {
         values.add(lightness[i]);
@@ -267,7 +267,7 @@ The OkLCh rows with new lightness, chroma fitted to `space`.
 ### Tests
 
     test("fit contrast") { test =>
-      let white = Color.parse("white");
+      let white = parsed("white");
       let shades = Color.fromList(Space.oklch, [
         0.7, 0.15, 250.0,
         0.9, 0.05, 30.0,
@@ -296,7 +296,7 @@ Against black, rows lighten instead, and alpha and the color's own space
 stay.
 
     test("fit contrast lightens against dark colors") { test =>
-      let black = Color.parse("black");
+      let black = parsed("black");
       let gray = Color.fromListWithAlpha(Space.srgb, [0.3, 0.3, 0.3, 0.5]);
       let fitted = gray.fitContrast(black, 7.0, Space.srgb);
       assert(fitted.space == Space.srgb);

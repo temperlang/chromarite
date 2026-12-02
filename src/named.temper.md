@@ -4,12 +4,12 @@ The 148 named colors of [CSS Color 4][Css4Named], plus `transparent`. Names are
 case-insensitive, as in CSS. These are handy for input, but they're a fixed and
 arbitrary set, not evenly spaced in any way, so they make poor palettes.
 
-    let parseNamed(name: String): Color throws Bubble {
+    let parseNamed(name: String): Color? {
       let lower = asciiLower(name);
       if (lower == "transparent") {
         return Color.fromListWithAlpha(Space.srgb, [0.0, 0.0, 0.0, 0.0]);
       }
-      Color.fromList(Space.srgb, intToUnit([namedColors.get(lower)]).toList())
+      Color.fromList(Space.srgb, intToUnit([namedColors.getOrNull(lower) ?? return null]).toList())
     }
 
 Lowercases only ASCII letters, which is all color names need.
@@ -19,7 +19,7 @@ Lowercases only ASCII letters, which is all color names need.
       for (var i = String.begin; i < text.end; i = text.next(i)) {
         let codePoint = text[i];
         let lowered = if (codePoint >= 65 && codePoint <= 90) { codePoint + 32 } else { codePoint };
-        builder.append(String.fromCodePoint(lowered) orelse panic());
+        builder.append(String.fromCodePoint(lowered));
       }
       builder.toString()
     }
@@ -182,11 +182,11 @@ that javac takes minutes to type-check, or fails on.
     };
 
     test("parseNamed") { test =>
-      let purple = parseNamed("RebeccaPurple");
+      let purple = parseNamed("RebeccaPurple") ?? panic();
       assert(purple.toHex()[0] == "#663399");
-      assert(parseNamed("grey").toHex()[0] == parseNamed("gray").toHex()[0]);
-      assert(parseNamed("transparent").alphaAt(0) == 0.0);
-      assert(do { parseNamed("notacolor"); false } orelse true);
+      assert((parseNamed("grey") ?? panic()).toHex()[0] == (parseNamed("gray") ?? panic()).toHex()[0]);
+      assert((parseNamed("transparent") ?? panic()).alphaAt(0) == 0.0);
+      assert(parseNamed("notacolor") == null);
     }
 
 [Css4Named]: https://www.w3.org/TR/css-color-4/#named-colors

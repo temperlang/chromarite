@@ -10,19 +10,19 @@ Matrices come from the sample code in CSS Color 4 (see `NOTICE`).
 ## XYZ
 
     let srgbLinearToXyzD65(rgb: Matrix): Matrix {
-      times(rgb, srgbLinearToXyzD65Matrix) orelse panic()
+      times(rgb, srgbLinearToXyzD65Matrix)
     }
 
     let xyzD65ToSrgbLinear(xyz: Matrix): Matrix {
-      times(xyz, xyzD65ToSrgbLinearMatrix) orelse panic()
+      times(xyz, xyzD65ToSrgbLinearMatrix)
     }
 
     let xyzD65ToXyzD50(xyz: Matrix): Matrix {
-      times(xyz, xyzD65ToXyzD50Matrix) orelse panic()
+      times(xyz, xyzD65ToXyzD50Matrix)
     }
 
     let xyzD50ToXyzD65(xyz: Matrix): Matrix {
-      times(xyz, xyzD50ToXyzD65Matrix) orelse panic()
+      times(xyz, xyzD50ToXyzD65Matrix)
     }
 
     let srgbLinearToXyzD65Matrix = transpose(new Matrix(3, [
@@ -69,11 +69,11 @@ The D50 white point, and CIE's constants for the curve's linear segment.
           builder.add(116.0 * fy - 16.0);
           builder.add(500.0 * (fx - fy));
           builder.add(200.0 * (fy - fz));
-        } orelse panic();
+        };
       }
     }
 
-    let labCurve(x: Float64): Float64 throws Bubble {
+    let labCurve(x: Float64): Float64 {
       if (x > labEpsilon) { cbrt(x) } else { (labKappa * x + 16.0) / 116.0 }
     }
 
@@ -89,11 +89,11 @@ The D50 white point, and CIE's constants for the curve's linear segment.
             if (l > labKappa * labEpsilon) { fy * fy * fy } else { l / labKappa },
           );
           builder.add(d50Z * labCurveInverse(fz));
-        } orelse panic();
+        };
       }
     }
 
-    let labCurveInverse(f: Float64): Float64 throws Bubble {
+    let labCurveInverse(f: Float64): Float64 {
       let cubed = f * f * f;
       if (cubed > labEpsilon) { cubed } else { (116.0 * f - 16.0) / labKappa }
     }

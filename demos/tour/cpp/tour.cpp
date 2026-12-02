@@ -5,7 +5,6 @@
 
 #include <cmath>
 #include <cstdio>
-#include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -113,11 +112,8 @@ int main() {
     show(text, Color::parse(text));
   }
 
-  // Text that isn't a color fails.
-  try {
-    Color::parse("not a color");
-    std::cout << "parsed?\n";
-  } catch (std::exception const &) {
+  // Text that isn't a color gives a null pointer.
+  if (!Color::parse("not a color")) {
     std::cout << "'not a color' fails to parse\n";
   }
 
@@ -254,13 +250,5 @@ int main() {
   std::cout << "values " << nums(*pair->toList()) << "\n";
   std::cout << "doubled " << nums(*pair->map([](double x) { return x * 2; })->toList()) << "\n";
   std::cout << "with alpha " << nums(*seeThrough->toListWithAlpha()) << "\n";
-
-  // Reading past the end fails.
-  try {
-    pair->get(0, 5);
-    std::cout << "got?\n";
-  } catch (std::exception const &) {
-    std::cout << "channel 5 doesn't exist\n";
-  }
   return 0;
 }

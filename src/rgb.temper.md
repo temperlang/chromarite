@@ -22,9 +22,9 @@ alpha is clamped when packed.
       if (alpha.length != hexes.length) { panic() }
       let builder = new ListBuilder<String>();
       for (var i = 0; i < hexes.length; i += 1) {
-        let alphaByte = clampToIntByte((alpha[i] orelse panic()) * 255.0);
+        let alphaByte = clampToIntByte(alpha[i] * 255.0);
         let alphaHex = padLeft(alphaByte.toString(16), 2, "0");
-        builder.add("#${hexes[i] orelse panic()}${alphaHex}");
+        builder.add("#${hexes[i]}${alphaHex}");
       }
       builder.toList()
     }
@@ -41,9 +41,9 @@ alpha is clamped when packed.
 
 Parses `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` into an sRGB color, with alpha
 only if given. The `#` is optional, and digits are case-insensitive. Anything
-else bubbles.
+else gives null.
 
-    let parseHex(text: String): Color throws Bubble {
+    let parseHex(text: String): Color? {
       let digits = new ListBuilder<Int>();
       var i = String.begin;
       let end = text.end;
@@ -51,12 +51,12 @@ else bubbles.
         i = text.next(i);
       }
       for (; i < end; i = text.next(i)) {
-        digits.add(hexDigit(text[i]));
+        digits.add(hexDigit(text[i]) ?? return null);
       }
       let count = digits.length;
       let short = count == 3 || count == 4;
       if (!short && count != 6 && count != 8) {
-        bubble();
+        return null;
       }
       let channels = new ListBuilder<Float64>();
       let nchannels = if (short) { count } else { count / 2 };
@@ -80,7 +80,7 @@ Code points for `#`, `0`, `9`, `A`, `F`, `a` and `f`.
 
     let HASH = 35;
 
-    let hexDigit(codePoint: Int): Int throws Bubble {
+    let hexDigit(codePoint: Int): Int? {
       if (codePoint >= 48 && codePoint <= 57) {
         codePoint - 48
       } else if (codePoint >= 65 && codePoint <= 70) {
@@ -88,23 +88,23 @@ Code points for `#`, `0`, `9`, `A`, `F`, `a` and `f`.
       } else if (codePoint >= 97 && codePoint <= 102) {
         codePoint - 87
       } else {
-        bubble()
+        null
       }
     }
 
     test("parseHex") { test =>
-      let six = parseHex("#0080ff");
+      let six = parseHex("#0080ff") ?? panic();
       assertNear(test, "green", six[0, 1], 128.0 / 255.0);
       let opaque = six.alpha == null;
       assert(opaque);
-      let short = parseHex("F80c");
+      let short = parseHex("F80c") ?? panic();
       assertNear(test, "short green", short[0, 1], 136.0 / 255.0);
       assertNear(test, "short alpha", short.alphaAt(0), 0.8);
-      assert(parseHex("#0080FF80").toHex()[0] == "#0080ff80");
-      assert(do { parseHex("#12"); false } orelse true);
-      assert(do { parseHex("#ggg"); false } orelse true);
-      assert(do { parseHex("#-12"); false } orelse true);
-      assert(do { parseHex(""); false } orelse true);
+      assert((parseHex("#0080FF80") ?? panic()).toHex()[0] == "#0080ff80");
+      assert(parseHex("#12") == null);
+      assert(parseHex("#ggg") == null);
+      assert(parseHex("#-12") == null);
+      assert(parseHex("") == null);
     }
 
 ## Gamma-Corrected <-> Linear sRGB
@@ -131,9 +131,9 @@ as in CSS Color 4's sample code.
     let channelGammaToLinear(x: Float64): Float64 {
       let magnitude = x.abs();
       if (magnitude > 0.04045) {
-        x.sign() * (((magnitude + 0.055) / 1.055) orelse panic()) ** 2.4
+        x.sign() * ((magnitude + 0.055) / 1.055) ** 2.4
       } else {
-        (x / 12.92) orelse panic()
+        x / 12.92
       }
     }
 

@@ -72,11 +72,8 @@ for text in [
 ]:
     show(text, Color.parse(text))
 
-# Text that isn't a color fails.
-try:
-    Color.parse("not a color")
-    print("parsed?")
-except Exception:
+# Text that isn't a color gives None.
+if Color.parse("not a color") is None:
     print("'not a color' fails to parse")
 
 section("2. Spaces and converting")
@@ -202,10 +199,3 @@ print(f"row 1, channel 2: {num(pair.get(1, 2))}")
 print(f"values {nums(pair.to_list())}")
 print(f"doubled {nums(pair.map(lambda x: x * 2).to_list())}")
 print(f"with alpha {nums(see_through.to_list_with_alpha())}")
-
-# Reading past the end fails.
-try:
-    pair.get(0, 5)
-    print("got?")
-except Exception:
-    print("channel 5 doesn't exist")

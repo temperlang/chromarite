@@ -15,8 +15,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     color.alpha().unwrap()[0] = 1.0; // attempt: alpha-list
 
     let same = *color.space().name() == "srgb"
-        && color.get(0, 0)? == 0.25
-        && color.alpha_at(0)? == 0.5
+        && color.get(0, 0) == 0.25
+        && color.alpha_at(0) == 0.5
         && *Space::srgb().name() == "srgb"
         && *HueMethod::shorter().name() == "shorter";
     println!("{}", if same { "same" } else { "changed" });

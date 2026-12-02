@@ -643,13 +643,18 @@ class ChromaritePicker extends HTMLElement {
   }
 
   /**
-   * Sets the color from any CSS color, keeping the hue for grays.
+   * Sets the color from any CSS color, keeping the hue for grays. False,
+   * changing nothing, if the text isn't a color.
    *
    * @param {string} text
+   * @returns {boolean}
    */
   #setFromText(text) {
-    const [L, C, H] = Color.parse(text.trim()).toSpace(Space.oklch).toList();
+    const color = Color.parse(text.trim());
+    if (color === null) return false;
+    const [L, C, H] = color.toSpace(Space.oklch).toList();
     this.#set({ L, C, H: Number.isFinite(H) && C > 0.0001 ? H : this.#state.H });
+    return true;
   }
 
   #changed() {
@@ -717,12 +722,9 @@ class ChromaritePicker extends HTMLElement {
         this.#el("text-status").textContent = "";
         return;
       }
-      try {
-        this.#setFromText(text.value);
-        this.#el("text-status").textContent = "";
-      } catch {
-        this.#el("text-status").textContent = "Not a CSS color this picker can read.";
-      }
+      this.#el("text-status").textContent = this.#setFromText(text.value)
+        ? ""
+        : "Not a CSS color this picker can read.";
     });
     text.addEventListener("change", () => this.#changed());
 

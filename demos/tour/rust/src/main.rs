@@ -32,10 +32,10 @@ fn show(label: &str, color: &Color) -> Result<()> {
     for i in 0..color.length() {
         let mut row = Vec::new();
         for j in 0..color.width() {
-            row.push(color.get(i, j)?);
+            row.push(color.get(i, j));
         }
         let alpha = match color.alpha() {
-            Some(_) => format!(" alpha {}", num(color.alpha_at(i)?)),
+            Some(_) => format!(" alpha {}", num(color.alpha_at(i))),
             None => String::new(),
         };
         println!("  {}{alpha}", nums(&row));
@@ -84,13 +84,12 @@ fn main() -> Result<()> {
         "color(display-p3 1 0 0)",
         "color(rec2020 0 1 0)",
     ] {
-        show(text, &Color::parse(text)?)?;
+        show(text, &Color::parse(text).ok_or("not a color")?)?;
     }
 
-    // Text that isn't a color fails.
-    match Color::parse("not a color") {
-        Ok(_) => println!("parsed?"),
-        Err(_) => println!("'not a color' fails to parse"),
+    // Text that isn't a color gives None.
+    if Color::parse("not a color").is_none() {
+        println!("'not a color' fails to parse");
     }
 
     section("2. Spaces and converting");
@@ -124,8 +123,8 @@ fn main() -> Result<()> {
     section("3. Formatting");
 
     // Hex and ints fit colors into sRGB first; CSS keeps each color's space.
-    let mixed = Color::parse("oklch(70% 0.15 200 / 50%)")?;  // snippet: parse
-    let p3 = Color::parse("color(display-p3 1 0 0)")?;
+    let mixed = Color::parse("oklch(70% 0.15 200 / 50%)").ok_or("not a color")?;  // snippet: parse
+    let p3 = Color::parse("color(display-p3 1 0 0)").ok_or("not a color")?;
     for color in [&orange, &see_through, &pair, &mixed, &p3] {
         let hexes = color.to_hex();  // snippet: format
         let css = color.to_css();  // snippet: format
@@ -168,8 +167,8 @@ fn main() -> Result<()> {
 
     section("5. Mixing and gradients");
 
-    let red = Color::parse("red")?;
-    let blue = Color::parse("blue")?;
+    let red = Color::parse("red").ok_or("not a color")?;
+    let blue = Color::parse("blue").ok_or("not a color")?;
     // Oklab mixes look even; sRGB mixes go dull in the middle.
     println!("halfway in oklab: {}", red.mix(blue.clone(), 0.5, Space::oklab()).to_hex()[0]);
     println!("halfway in srgb: {}", red.mix(blue.clone(), 0.5, Space::srgb()).to_hex()[0]);
@@ -191,7 +190,7 @@ fn main() -> Result<()> {
     section("6. Adjusting");
 
     // Adjustments happen in OkLCh, so equal steps look equal.
-    let steel = Color::parse("steelblue")?;  // snippet: harmony, shades
+    let steel = Color::parse("steelblue").ok_or("not a color")?;  // snippet: harmony, shades
     println!("steelblue {}", steel.to_hex()[0]);
     let lighter = steel.lighten(0.1);  // snippet: shades
     let darker = steel.lighten(-0.1);  // snippet: shades
@@ -207,7 +206,7 @@ fn main() -> Result<()> {
 
     // Relative luminance and contrast ratios, as WCAG defines them. Text needs
     // 4.5 or more against its background for normal sizes.
-    let white = Color::parse("white")?;  // snippet: contrast, shades
+    let white = Color::parse("white").ok_or("not a color")?;  // snippet: contrast, shades
     let texts = Color::from_rgb_ints([0x000000, 0x767676, 0x999999]);  // snippet: contrast
     let ratios = texts.contrast(white.clone());  // snippet: contrast
     println!("luminance {}", nums(&texts.luminance()));
@@ -221,15 +220,9 @@ fn main() -> Result<()> {
 
     // A Color keeps its channels in one flat list, row after row.
     println!("{} colors of {} channels", pair.length(), pair.width());
-    println!("row 1, channel 2: {}", num(pair.get(1, 2)?));
+    println!("row 1, channel 2: {}", num(pair.get(1, 2)));
     println!("values {}", nums(&pair.to_list()));
     println!("doubled {}", nums(&pair.map(Arc::new(|x| x * 2.0)).to_list()));
     println!("with alpha {}", nums(&see_through.to_list_with_alpha()));
-
-    // Reading past the end fails.
-    match pair.get(0, 5) {
-        Ok(_) => println!("got?"),
-        Err(_) => println!("channel 5 doesn't exist"),
-    }
     Ok(())
 }

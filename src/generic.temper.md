@@ -29,7 +29,7 @@ These are safe because we controlled the bounds above.
             builder.add(z.toFloat64());
           }
           builder.toList()
-        } orelse panic(),
+        },
       ))
     }
 
@@ -37,9 +37,9 @@ Packing clamps each channel to the byte range, so out-of-range colors still pack
 
     let unitToInt(rows: Matrix): List<Int> {
       mapRowsToList(unitToByte(rows)) { (row: Listed<Float64>): Int =>
-        let x = clampToIntByte(row[0] orelse panic());
-        let y = clampToIntByte(row[1] orelse panic());
-        let z = clampToIntByte(row[2] orelse panic());
+        let x = clampToIntByte(row[0]);
+        let y = clampToIntByte(row[1]);
+        let z = clampToIntByte(row[2]);
 
 Again, bit shifting would be nice here. Maybe some backends can optimize,
 anyway?
@@ -75,7 +75,7 @@ formatting for RGB with leading "\#" is defined with other RGB operations.
 These operate on floats rather than ints.
 
     let byteToUnit(rows: Matrix): Matrix {
-      rows.map { x => (x / 255.0) orelse panic() }
+      rows.map { x => x / 255.0 }
     }
 
     let unitToByte(rows: Matrix): Matrix { rows.map { x => x * 255.0 } }

@@ -88,10 +88,8 @@ for _, text in ipairs({
   show(text, Color.parse(text))
 end
 
--- Text that isn't a color fails.
-if pcall(Color.parse, "not a color") then
-  print("parsed?")
-else
+-- Text that isn't a color gives null.
+if is_null(Color.parse("not a color")) then
   print("'not a color' fails to parse")
 end
 
@@ -223,10 +221,3 @@ print("row 1, channel 2: " .. num(pair:get(1, 2)))
 print("values " .. nums(pair:toList()))
 print("doubled " .. nums(pair:map(function(x) return x * 2 end):toList()))
 print("with alpha " .. nums(seeThrough:toListWithAlpha()))
-
--- Reading past the end fails.
-if pcall(pair.get, pair, 0, 5) then
-  print("got?")
-else
-  print("channel 5 doesn't exist")
-end

@@ -76,11 +76,8 @@ for (const text of [
   show(text, Color.parse(text));
 }
 
-// Text that isn't a color fails.
-try {
-  Color.parse("not a color");
-  console.log("parsed?");
-} catch {
+// Text that isn't a color gives null.
+if (Color.parse("not a color") === null) {
   console.log("'not a color' fails to parse");
 }
 
@@ -211,11 +208,3 @@ console.log(`row 1, channel 2: ${num(pair.get(1, 2))}`);
 console.log(`values ${nums(pair.toList())}`);
 console.log(`doubled ${nums(pair.map((x) => x * 2).toList())}`);
 console.log(`with alpha ${nums(seeThrough.toListWithAlpha())}`);
-
-// Reading past the end fails.
-try {
-  pair.get(0, 5);
-  console.log("got?");
-} catch {
-  console.log("channel 5 doesn't exist");
-}
