@@ -182,10 +182,10 @@ that javac takes minutes to type-check, or fails on.
     };
 
     test("parseNamed") { test =>
-      let purple = parseNamed("RebeccaPurple");
+      let purple = try parseNamed("RebeccaPurple");
       assert(purple.toHex()[0] == "#663399");
-      assert(parseNamed("grey").toHex()[0] == parseNamed("gray").toHex()[0]);
-      assert(parseNamed("transparent").alphaAt(0) == 0.0);
+      assert(try parseNamed("grey").toHex()[0] == parseNamed("gray").toHex()[0]);
+      assert(try parseNamed("transparent").alphaAt(0) == 0.0);
       assert(do { parseNamed("notacolor"); false } orelse true);
     }
 

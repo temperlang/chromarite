@@ -51,7 +51,7 @@ else throws `InvalidColor`.
         i = text.next(i);
       }
       for (; i < end; i = text.next(i)) {
-        digits.add(hexDigit(text, i));
+        digits.add(try hexDigit(text, i));
       }
       let count = digits.length;
       let short = count == 3 || count == 4;
@@ -94,14 +94,14 @@ Code points for `#`, `0`, `9`, `A`, `F`, `a` and `f`.
     }
 
     test("parseHex") { test =>
-      let six = parseHex("#0080ff");
+      let six = try parseHex("#0080ff");
       assertNear(test, "green", six[0, 1], 128.0 / 255.0);
       let opaque = six.alpha == null;
       assert(opaque);
-      let short = parseHex("F80c");
+      let short = try parseHex("F80c");
       assertNear(test, "short green", short[0, 1], 136.0 / 255.0);
       assertNear(test, "short alpha", short.alphaAt(0), 0.8);
-      assert(parseHex("#0080FF80").toHex()[0] == "#0080ff80");
+      assert(try parseHex("#0080FF80").toHex()[0] == "#0080ff80");
       assert(do { parseHex("#12"); false } orelse true);
       assert(do { parseHex("#ggg"); false } orelse true);
       assert(do { parseHex("#-12"); false } orelse true);

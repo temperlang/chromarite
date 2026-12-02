@@ -31,34 +31,34 @@ that failed, such as a function name or a token, and why.
       let lower = asciiLower(trimCss(text));
       if (lower.isEmpty) { throw new InvalidColor(text, "empty") }
       if (lower[String.begin] == HASH) {
-        return parseHex(lower);
+        return try parseHex(lower);
       }
       var open = String.begin;
       let end = lower.end;
       while (open < end && lower[open] != OPEN_PAREN) { open = lower.next(open) }
       if (open == end) {
-        return parseNamed(lower);
+        return try parseNamed(lower);
       }
       let close = lower.prev(end);
       if (lower[close] != CLOSE_PAREN) { throw new InvalidColor(text, "expected ')'") }
       let name = lower.slice(String.begin, open);
-      let args = parseArgs(tokenize(lower.slice(lower.next(open), close)), name);
+      let args = try parseArgs(tokenize(lower.slice(lower.next(open), close)), name);
       if (name == "rgb" || name == "rgba") {
-        rgbColor(args)
+        try rgbColor(args)
       } else if (name == "hsl" || name == "hsla") {
-        hueFirstColor(Space.hsl, args)
+        try hueFirstColor(Space.hsl, args)
       } else if (name == "hwb") {
-        hueFirstColor(Space.hwb, args)
+        try hueFirstColor(Space.hwb, args)
       } else if (name == "lab") {
-        labColor(Space.lab, args, 100.0, 125.0)
+        try labColor(Space.lab, args, 100.0, 125.0)
       } else if (name == "lch") {
-        lchColor(Space.lch, args, 100.0, 150.0)
+        try lchColor(Space.lch, args, 100.0, 150.0)
       } else if (name == "oklab") {
-        labColor(Space.oklab, args, 1.0, 0.4)
+        try labColor(Space.oklab, args, 1.0, 0.4)
       } else if (name == "oklch") {
-        lchColor(Space.oklch, args, 1.0, 0.4)
+        try lchColor(Space.oklch, args, 1.0, 0.4)
       } else if (name == "color") {
-        predefinedColor(args)
+        try predefinedColor(args)
       } else {
         throw new InvalidColor(name, "unknown color function")
       }
@@ -139,7 +139,7 @@ Splits lowercase text into tokens, throwing on anything else.
           i = text.next(i);
         } else if (startsNumber(text, i)) {
           let numberEnd = scanNumber(text, i);
-          let value = toNumber(text.slice(i, numberEnd));
+          let value = try toNumber(text.slice(i, numberEnd));
           i = numberEnd;
           if (i < end && text[i] == PERCENT_SIGN) {
             tokens.add(new CssToken(PERCENT, value, ""));
@@ -246,9 +246,9 @@ values and no `none`.
         if (token.kind == COMMA_TOKEN) { commas = true; }
       }
       if (commas) {
-        parseLegacyArgs(tokens, name)
+        try parseLegacyArgs(tokens, name)
       } else {
-        parseModernArgs(tokens)
+        try parseModernArgs(tokens)
       }
     }
 
@@ -346,7 +346,7 @@ Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
     }
 
     let alphaValue(token: CssToken): Float64 throws InvalidColor {
-      numberOrPercent(token, 1.0).max(0.0).min(1.0)
+      try numberOrPercent(token, 1.0).max(0.0).min(1.0)
     }
 
     let clampTo(x: Float64, low: Float64, high: Float64): Float64 { x.max(low).min(high) }
@@ -358,7 +358,7 @@ Hue in degrees, from a number or an angle with a unit, wrapped to 0 up to
       if (alpha == null) {
         Color.fromList(space, channels)
       } else {
-        Color.fromListWithAlpha(space, [channels[0], channels[1], channels[2], alphaValue(alpha)])
+        Color.fromListWithAlpha(space, [channels[0], channels[1], channels[2], try alphaValue(alpha)])
       }
     }
 
@@ -373,9 +373,9 @@ all numbers or all percentages.
       }
       let channels = new ListBuilder<Float64>();
       for (let token of tokens) {
-        channels.add(clampTo(numberOrPercent(token, 255.0) / 255.0, 0.0, 1.0));
+        channels.add(clampTo(try numberOrPercent(token, 255.0) / 255.0, 0.0, 1.0));
       }
-      finish(Space.srgb, channels.toList(), args)
+      try finish(Space.srgb, channels.toList(), args)
     }
 
 HSL and HWB: hue, then two channels as percentages, or in modern syntax
@@ -387,11 +387,11 @@ numbers out of 100. HSL's negative saturation clamps to 0, as in CSS.
       if (args.legacy && (tokens[1].kind != PERCENT || tokens[2].kind != PERCENT)) {
         throw new InvalidColor(space.name, "expected percentages")
       }
-      let h = hueValue(tokens[0]);
-      let a = numberOrPercent(tokens[1], 100.0) / 100.0;
-      let b = numberOrPercent(tokens[2], 100.0) / 100.0;
+      let h = try hueValue(tokens[0]);
+      let a = try numberOrPercent(tokens[1], 100.0) / 100.0;
+      let b = try numberOrPercent(tokens[2], 100.0) / 100.0;
       let first = if (space == Space.hsl) { a.max(0.0) } else { a };
-      finish(space, [h, first, b], args)
+      try finish(space, [h, first, b], args)
     }
 
 LCH and OkLCh: lightness clamped to 0 up to `lightnessFull`, chroma where
@@ -400,9 +400,9 @@ LCH and OkLCh: lightness clamped to 0 up to `lightnessFull`, chroma where
     let lchColor(space: Space, args: CssArgs, lightnessFull: Float64, chromaFull: Float64): Color throws InvalidColor {
       let tokens = args.channels;
       if (tokens.length != 3) { throw new InvalidColor(space.name, "expected 3 channels") }
-      let l = clampTo(numberOrPercent(tokens[0], lightnessFull), 0.0, lightnessFull);
-      let c = numberOrPercent(tokens[1], chromaFull).max(0.0);
-      finish(space, [l, c, hueValue(tokens[2])], args)
+      let l = clampTo(try numberOrPercent(tokens[0], lightnessFull), 0.0, lightnessFull);
+      let c = try numberOrPercent(tokens[1], chromaFull).max(0.0);
+      try finish(space, [l, c, hueValue(tokens[2])], args)
     }
 
 Lab and Oklab: lightness clamped to its range, then `a` and `b`, where 100%
@@ -411,10 +411,10 @@ is `abFull`.
     let labColor(space: Space, args: CssArgs, lightnessFull: Float64, abFull: Float64): Color throws InvalidColor {
       let tokens = args.channels;
       if (tokens.length != 3) { throw new InvalidColor(space.name, "expected 3 channels") }
-      let l = clampTo(numberOrPercent(tokens[0], lightnessFull), 0.0, lightnessFull);
-      let a = numberOrPercent(tokens[1], abFull);
-      let b = numberOrPercent(tokens[2], abFull);
-      finish(space, [l, a, b], args)
+      let l = clampTo(try numberOrPercent(tokens[0], lightnessFull), 0.0, lightnessFull);
+      let a = try numberOrPercent(tokens[1], abFull);
+      let b = try numberOrPercent(tokens[2], abFull);
+      try finish(space, [l, a, b], args)
     }
 
 `color(space c1 c2 c3)`, where 100% is 1, unclamped.
@@ -424,13 +424,13 @@ is `abFull`.
       if (tokens.length != 4 || tokens[0].kind != IDENT) {
         throw new InvalidColor("color", "expected a space and 3 channels")
       }
-      let space = predefinedSpace(tokens[0].text);
+      let space = try predefinedSpace(tokens[0].text);
       let channels = [
-        numberOrPercent(tokens[1], 1.0),
-        numberOrPercent(tokens[2], 1.0),
-        numberOrPercent(tokens[3], 1.0),
+        try numberOrPercent(tokens[1], 1.0),
+        try numberOrPercent(tokens[2], 1.0),
+        try numberOrPercent(tokens[3], 1.0),
       ];
-      finish(space, channels, args)
+      try finish(space, channels, args)
     }
 
     let predefinedSpace(name: String): Space throws InvalidColor {
@@ -545,40 +545,40 @@ backend, unlike float `toString`.
 ## Tests
 
     test("parse rgb") { test =>
-      assertColors(test, Color.parse("rgb(255 128 0)"), Color.fromList(Space.srgb, [1.0, 128.0 / 255.0, 0.0]));
-      let half = Color.parse("rgb(100% 50% 0% / 50%)");
+      assertColors(test, try Color.parse("rgb(255 128 0)"), Color.fromList(Space.srgb, [1.0, 128.0 / 255.0, 0.0]));
+      let half = try Color.parse("rgb(100% 50% 0% / 50%)");
       assertColors(test, half, Color.fromList(Space.srgb, [1.0, 0.5, 0.0]));
       assert(half.alphaAt(0) == 0.5);
-      let legacy = Color.parse("  RGBA(255, 0, 0, 0.25) ");
+      let legacy = try Color.parse("  RGBA(255, 0, 0, 0.25) ");
       assertColors(test, legacy, Color.fromList(Space.srgb, [1.0, 0.0, 0.0]));
       assert(legacy.alphaAt(0) == 0.25);
-      assertColors(test, Color.parse("rgb(300 -10 none)"), Color.fromList(Space.srgb, [1.0, 0.0, 0.0]));
-      let opaque = Color.parse("rgb(1 2 3)").alpha == null;
+      assertColors(test, try Color.parse("rgb(300 -10 none)"), Color.fromList(Space.srgb, [1.0, 0.0, 0.0]));
+      let opaque = try Color.parse("rgb(1 2 3)").alpha == null;
       assert(opaque);
     }
 
     test("parse hsl and hwb") { test =>
-      assertColors(test, Color.parse("hsl(120deg 100% 50%)"), Color.fromList(Space.hsl, [120.0, 1.0, 0.5]));
-      assertColors(test, Color.parse("hsl(0.5turn 50 25)"), Color.fromList(Space.hsl, [180.0, 0.5, 0.25]));
-      assertColors(test, Color.parse("hsla(-90, 10%, 20%, 1)"), Color.fromList(Space.hsl, [270.0, 0.1, 0.2]));
-      assertColors(test, Color.parse("hwb(200grad 20% 30%)"), Color.fromList(Space.hwb, [180.0, 0.2, 0.3]));
+      assertColors(test, try Color.parse("hsl(120deg 100% 50%)"), Color.fromList(Space.hsl, [120.0, 1.0, 0.5]));
+      assertColors(test, try Color.parse("hsl(0.5turn 50 25)"), Color.fromList(Space.hsl, [180.0, 0.5, 0.25]));
+      assertColors(test, try Color.parse("hsla(-90, 10%, 20%, 1)"), Color.fromList(Space.hsl, [270.0, 0.1, 0.2]));
+      assertColors(test, try Color.parse("hwb(200grad 20% 30%)"), Color.fromList(Space.hwb, [180.0, 0.2, 0.3]));
     }
 
     test("parse lab, lch, oklab and oklch") { test =>
-      assertColors(test, Color.parse("lab(50% 40 -20)"), Color.fromList(Space.lab, [50.0, 40.0, -20.0]));
-      assertColors(test, Color.parse("lch(50 100% 270deg)"), Color.fromList(Space.lch, [50.0, 150.0, 270.0]));
-      assertColors(test, Color.parse("oklab(50% 25% -25%)"), Color.fromList(Space.oklab, [0.5, 0.1, -0.1]));
-      assertColors(test, Color.parse("oklch(0.7 0.1 180)"), Color.fromList(Space.oklch, [0.7, 0.1, 180.0]));
-      assertColors(test, Color.parse("oklch(.5 none 1.5708rad)"), Color.fromList(Space.oklch, [0.5, 0.0, 1.5708 * 180.0 / Float64.pi]));
-      assertColors(test, Color.parse("oklch(120% -0.1 0)"), Color.fromList(Space.oklch, [1.0, 0.0, 0.0]));
+      assertColors(test, try Color.parse("lab(50% 40 -20)"), Color.fromList(Space.lab, [50.0, 40.0, -20.0]));
+      assertColors(test, try Color.parse("lch(50 100% 270deg)"), Color.fromList(Space.lch, [50.0, 150.0, 270.0]));
+      assertColors(test, try Color.parse("oklab(50% 25% -25%)"), Color.fromList(Space.oklab, [0.5, 0.1, -0.1]));
+      assertColors(test, try Color.parse("oklch(0.7 0.1 180)"), Color.fromList(Space.oklch, [0.7, 0.1, 180.0]));
+      assertColors(test, try Color.parse("oklch(.5 none 1.5708rad)"), Color.fromList(Space.oklch, [0.5, 0.0, 1.5708 * 180.0 / Float64.pi]));
+      assertColors(test, try Color.parse("oklch(120% -0.1 0)"), Color.fromList(Space.oklch, [1.0, 0.0, 0.0]));
     }
 
     test("parse color and others") { test =>
-      assertColors(test, Color.parse("color(display-p3 1 50% 0)"), Color.fromList(Space.displayP3, [1.0, 0.5, 0.0]));
-      assertColors(test, Color.parse("color(xyz 0.2 0.3 0.4)"), Color.fromList(Space.xyzD65, [0.2, 0.3, 0.4]));
-      assertColors(test, Color.parse("color(srgb 1.2 -0.1 0.5e0)"), Color.fromList(Space.srgb, [1.2, -0.1, 0.5]));
-      assert(Color.parse("RebeccaPurple").toHex()[0] == "#663399");
-      assert(Color.parse("#0f08").toHex()[0] == "#00ff0088");
+      assertColors(test, try Color.parse("color(display-p3 1 50% 0)"), Color.fromList(Space.displayP3, [1.0, 0.5, 0.0]));
+      assertColors(test, try Color.parse("color(xyz 0.2 0.3 0.4)"), Color.fromList(Space.xyzD65, [0.2, 0.3, 0.4]));
+      assertColors(test, try Color.parse("color(srgb 1.2 -0.1 0.5e0)"), Color.fromList(Space.srgb, [1.2, -0.1, 0.5]));
+      assert(try Color.parse("RebeccaPurple").toHex()[0] == "#663399");
+      assert(try Color.parse("#0f08").toHex()[0] == "#00ff0088");
       for (let bad of [
         "", "rgb(1 2)", "rgb(1, 2 3)", "rgb(1 2 3", "foo(1 2 3)", "hsl(1 2 3 4)",
         "rgb(1 2 3 /)", "rgb(1 2 3 / 4 / 5)", "lab(1, 2, 3)", "color(cmyk 1 2 3)",
@@ -608,7 +608,7 @@ Formatting then parsing gives back about the same color in every space.
         Space.rec2020, Space.xyzD65, Space.xyzD50,
       ]) {
         let color = srgb.toSpace(space);
-        let back = Color.parse(color.toCss()[0]);
+        let back = try Color.parse(color.toCss()[0]);
         assert(back.space == space);
         assertConvertColors(test, back, srgb);
         assert(back.alphaAt(0) == 0.8);

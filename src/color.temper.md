@@ -275,7 +275,7 @@ Parses CSS color syntax: hex, named colors, and functions such as
 `rgb()`, `hsl()`, `oklch()` and `color()`. Throws `InvalidColor` on anything else. See
 [css](css.temper.md).
 
-      public static parse(text: String): Color throws InvalidColor { parseCssColor(text) }
+      public static parse(text: String): Color throws InvalidColor { try parseCssColor(text) }
 
 Each row as CSS in this color's own space, such as `oklch(0.7 0.1 180)`.
 

@@ -267,7 +267,7 @@ The OkLCh rows with new lightness, chroma fitted to `space`.
 ### Tests
 
     test("fit contrast") { test =>
-      let white = Color.parse("white");
+      let white = try Color.parse("white");
       let shades = Color.fromList(Space.oklch, [
         0.7, 0.15, 250.0,
         0.9, 0.05, 30.0,
@@ -296,7 +296,7 @@ Against black, rows lighten instead, and alpha and the color's own space
 stay.
 
     test("fit contrast lightens against dark colors") { test =>
-      let black = Color.parse("black");
+      let black = try Color.parse("black");
       let gray = Color.fromListWithAlpha(Space.srgb, [0.3, 0.3, 0.3, 0.5]);
       let fitted = gray.fitContrast(black, 7.0, Space.srgb);
       assert(fitted.space == Space.srgb);
