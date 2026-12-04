@@ -132,7 +132,7 @@ exception, since their results are in the space they blend in.
 Both of these keep alpha as is, since `transform` applies only to channels.
 Conversion never fails, since every space converts to every other.
 
-      public map(transform: fn (Float64): Float64): Color {
+      public map(transform: Mapper<Float64, Float64>): Color {
         new Color(space, rows.map(transform).toList(), alpha)
       }
 
