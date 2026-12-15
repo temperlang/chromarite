@@ -66,7 +66,7 @@ All values in row-major order, as given to the constructor.
 
 Map individually to create a new matrix.
 
-      public map(transform: fn (Float64): Float64): Matrix {
+      public map(transform: Mapper<Float64, Float64>): Matrix {
         new Matrix(ncols, values.map(transform))
       }
 
@@ -112,10 +112,11 @@ values, so result rows always line up with input rows. If `m` has no rows, if
 the first built row is empty, or if any later row adds a different number of
 values, then panic.
 
-    let mapRows(
-      m: Matrix,
-      build: fn (row: Listed<Float64>, builder: ListBuilder<Float64>): Void,
-    ): Matrix {
+A *RowBuilder* adds values on to `builder` for one `row`.
+
+    @fun interface RowBuilder(row: Listed<Float64>, builder: ListBuilder<Float64>): Void;
+
+    let mapRows(m: Matrix, build: RowBuilder): Matrix {
       let builder = new ListBuilder<Float64>();
       let buffer = new ListBuilder<Float64>();
       var ncols = 0;
@@ -132,7 +133,7 @@ values, then panic.
 
 Or to create a list of whatever by row.
 
-    let mapRowsToList<T>(m: Matrix, transform: fn (Listed<Float64>): T): List<T> {
+    let mapRowsToList<T>(m: Matrix, transform: Mapper<Listed<Float64>, T>): List<T> {
       let builder = new ListBuilder<T>();
       let buffer = new ListBuilder<Float64>();
       for (var i = 0; i < m.nrows; i += 1) {
