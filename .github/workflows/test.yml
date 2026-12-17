@@ -18,7 +18,7 @@ env:
   # CI builds Temper's compiler (temperlang/temper) at a pinned commit, so
   # a change in Temper never breaks this library unannounced; bump
   # TEMPEST_COMMIT deliberately, with the library's tests passing.
-  TEMPEST_COMMIT: 9f032e4f2465e2c065bfd12e93221d8456cc4174
+  TEMPEST_COMMIT: 9b5f301665de442e7531e75adfd82cfa45b287fd
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
 jobs:
