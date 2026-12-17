@@ -201,7 +201,7 @@ fn main() -> Result<()> {
     println!("opposite hue {}, gray {}", opposite.to_hex()[0], steel.grayscale().to_hex()[0]);
 
     // Or change every channel value directly.
-    show("orange halved", &orange.map(Arc::new(|x| x / 2.0)))?;
+    show("orange halved", &orange.map(Arc::new(|x| Ok(x / 2.0))))?;
 
     section("7. Contrast");
 
@@ -223,7 +223,7 @@ fn main() -> Result<()> {
     println!("{} colors of {} channels", pair.length(), pair.width());
     println!("row 1, channel 2: {}", num(pair.get(1, 2)));
     println!("values {}", nums(&pair.to_list()));
-    println!("doubled {}", nums(&pair.map(Arc::new(|x| x * 2.0)).to_list()));
+    println!("doubled {}", nums(&pair.map(Arc::new(|x| Ok(x * 2.0))).to_list()));
     println!("with alpha {}", nums(&see_through.to_list_with_alpha()));
     Ok(())
 }
