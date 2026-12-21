@@ -114,7 +114,7 @@ int main() {
 
   // Text that isn't a color gives an InvalidColor, which says why.
   auto bad = Color::parse("not a color");
-  if (bad) {
+  if (bad.has_value()) {
     std::cout << "parsed?\n";
   } else {
     std::cout << "'not a color' fails to parse: " << bad.error()->reason << "\n";
