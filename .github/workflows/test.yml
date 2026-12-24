@@ -18,7 +18,7 @@ env:
   # CI builds Temper's compiler (temperlang/temper) at a pinned commit, so
   # a change in Temper never breaks this library unannounced; bump
   # TEMPEST_COMMIT deliberately, with the library's tests passing.
-  TEMPEST_COMMIT: a76209762d2a3cfbed642d07a80b9666edfbeb34
+  TEMPEST_COMMIT: b6e89aa427720b5cf5d2fe0419174805c9ae3288
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
 jobs:
@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 0
       # Temper's minimum Rust, which its own CI builds with.
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: dtolnay/rust-toolchain@cfcaf53ba4c621917ec7f78a66bff7a8848ddad4 # 1.85.0 branch, 2026-10-16
+        uses: dtolnay/rust-toolchain@fb72c7dba8678c49f2203198a77b99871dcab9f6 # 1.100.0 branch, 2026-12-16
       - if: steps.cache.outputs.cache-hit != 'true'
         name: Build the compiler
         working-directory: tempest

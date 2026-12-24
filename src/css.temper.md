@@ -29,7 +29,7 @@ negative chroma or saturation; `color()` channels aren't. A missing channel,
       }
       var open = String.begin;
       let end = lower.end;
-      while (open < end && lower[open] != OPEN_PAREN) { open = lower.next(open) }
+      while (open < end && lower[open] != OPEN_PAREN) { open = lower.next(open); }
       if (open == end) {
         return parseNamed(lower);
       }
@@ -110,8 +110,8 @@ Code points for the characters that matter.
     let trimCss(text: String): String {
       var begin = String.begin;
       var end = text.end;
-      while (begin < end && isCssSpace(text[begin])) { begin = text.next(begin) }
-      while (end > begin && isCssSpace(text[text.prev(end)])) { end = text.prev(end) }
+      while (begin < end && isCssSpace(text[begin])) { begin = text.next(begin); }
+      while (end > begin && isCssSpace(text[text.prev(end)])) { end = text.prev(end); }
       text.slice(begin, end)
     }
 
@@ -158,7 +158,7 @@ Splits lowercase text into tokens, bubbling on anything else.
 
     let scanIdent(text: String, begin: StringIndex): StringIndex {
       var i = begin;
-      while (i < text.end && isIdentPart(text[i])) { i = text.next(i) }
+      while (i < text.end && isIdentPart(text[i])) { i = text.next(i); }
       i
     }
 
@@ -187,21 +187,21 @@ fraction), then an optional exponent.
     let scanNumber(text: String, begin: StringIndex): StringIndex {
       let end = text.end;
       var i = begin;
-      if (text[i] == PLUS || text[i] == MINUS) { i = text.next(i) }
-      while (i < end && isDigit(text[i])) { i = text.next(i) }
+      if (text[i] == PLUS || text[i] == MINUS) { i = text.next(i); }
+      while (i < end && isDigit(text[i])) { i = text.next(i); }
       if (i < end && text[i] == DOT) {
         let afterDot = text.next(i);
         if (afterDot < end && isDigit(text[afterDot])) {
           i = afterDot;
-          while (i < end && isDigit(text[i])) { i = text.next(i) }
+          while (i < end && isDigit(text[i])) { i = text.next(i); }
         }
       }
       if (i < end && (text[i] == LOWER_E || text[i] == UPPER_E)) {
         var j = text.next(i);
-        if (j < end && (text[j] == PLUS || text[j] == MINUS)) { j = text.next(j) }
+        if (j < end && (text[j] == PLUS || text[j] == MINUS)) { j = text.next(j); }
         if (j < end && isDigit(text[j])) {
           i = j;
-          while (i < end && isDigit(text[i])) { i = text.next(i) }
+          while (i < end && isDigit(text[i])) { i = text.next(i); }
         }
       }
       i
@@ -214,7 +214,7 @@ Adds a leading 0 before a bare fraction, such as `.5` or `-.5`, for
       var sign = "";
       var begin = String.begin;
       if (text[begin] == PLUS || text[begin] == MINUS) {
-        if (text[begin] == MINUS) { sign = "-" }
+        if (text[begin] == MINUS) { sign = "-"; }
         begin = text.next(begin);
       }
       let rest = text.slice(begin, text.end);
@@ -503,7 +503,7 @@ backend, unlike float `toString`.
 
     let formatNumber(x: Float64, places: Int): String {
       var scale = 1.0;
-      for (var k = 0; k < places; k += 1) { scale *= 10.0 }
+      for (var k = 0; k < places; k += 1) { scale *= 10.0; }
       let scaled = (x * scale).round();
       if (scaled == 0.0) {
         "0"
