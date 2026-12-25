@@ -186,7 +186,7 @@ that javac takes minutes to type-check, or fails on.
       assert(purple.toHex()[0] == "#663399");
       assert(parseNamed("grey").toHex()[0] == parseNamed("gray").toHex()[0]);
       assert(parseNamed("transparent").alphaAt(0) == 0.0);
-      assert(do { parseNamed("notacolor"); false } orelse true);
+      assert(do { _ = parseNamed("notacolor"); false } orelse true);
     }
 
 [Css4Named]: https://www.w3.org/TR/css-color-4/#named-colors

@@ -101,10 +101,10 @@ Code points for `#`, `0`, `9`, `A`, `F`, `a` and `f`.
       assertNear(test, "short green", short[0, 1], 136.0 / 255.0);
       assertNear(test, "short alpha", short.alphaAt(0), 0.8);
       assert(parseHex("#0080FF80").toHex()[0] == "#0080ff80");
-      assert(do { parseHex("#12"); false } orelse true);
-      assert(do { parseHex("#ggg"); false } orelse true);
-      assert(do { parseHex("#-12"); false } orelse true);
-      assert(do { parseHex(""); false } orelse true);
+      assert(do { _ = parseHex("#12"); false } orelse true);
+      assert(do { _ = parseHex("#ggg"); false } orelse true);
+      assert(do { _ = parseHex("#-12"); false } orelse true);
+      assert(do { _ = parseHex(""); false } orelse true);
     }
 
 ## Gamma-Corrected <-> Linear sRGB

@@ -572,7 +572,7 @@ backend, unlike float `toString`.
         "rgb(1 2 3) x", "oklch(0.5 0.1 10px)", "rgb(none, 0, 0)", "currentcolor",
         "rgb(255, 50%, 0)", "hsl(120, 50, 50)",
       ]) {
-        assert(do { Color.parse(bad); false } orelse true) { "should fail: ${bad}" }
+        assert(do { _ = Color.parse(bad); false } orelse true) { "should fail: ${bad}" }
       }
     }
 

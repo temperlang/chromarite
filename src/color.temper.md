@@ -360,7 +360,7 @@ however. And we match [CSS Color Model Level 4 conversion][Css4Srgb].
       let noAlpha = opaque.alpha == null;
       assert(noAlpha);
       assert(opaque.alphaAt(0) == 1.0);
-      assert(do { opaque.alphaAt(1); false } orelse true);
+      assert(do { _ = opaque.alphaAt(1); false } orelse true);
     }
 
     test("list with alpha round trip") { test =>
