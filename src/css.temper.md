@@ -485,15 +485,15 @@ outside Chromarite bubble.
 
     let predefinedName(space: Space): String throws Bubble {
       when (space) {
-        Space.srgb -> "srgb";
-        Space.srgbLinear -> "srgb-linear";
-        Space.displayP3 -> "display-p3";
-        Space.a98Rgb -> "a98-rgb";
-        Space.prophotoRgb -> "prophoto-rgb";
-        Space.rec2020 -> "rec2020";
-        Space.xyzD65 -> "xyz-d65";
-        Space.xyzD50 -> "xyz-d50";
-        else -> bubble();
+        Space.srgb -> "srgb",
+        Space.srgbLinear -> "srgb-linear",
+        Space.displayP3 -> "display-p3",
+        Space.a98Rgb -> "a98-rgb",
+        Space.prophotoRgb -> "prophoto-rgb",
+        Space.rec2020 -> "rec2020",
+        Space.xyzD65 -> "xyz-d65",
+        Space.xyzD50 -> "xyz-d50",
+        else -> bubble(),
       }
     }
 

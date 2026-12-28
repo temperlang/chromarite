@@ -51,9 +51,9 @@ Which channel holds hue, or -1 for spaces without one.
 
     let hueIndex(space: Space): Int {
       when (space) {
-        Space.oklch, Space.lch -> 2;
-        Space.hsl, Space.hsv, Space.hwb -> 0;
-        else -> -1;
+        Space.oklch or Space.lch -> 2,
+        Space.hsl or Space.hsv or Space.hwb -> 0,
+        else -> -1,
       }
     }
 
@@ -64,18 +64,18 @@ HSV isn't in CSS, so it follows HSL.
 
     let hueIsPowerless(space: Space, row: Listed<Float64>): Boolean throws Bubble {
       when (space) {
-        Space.oklch -> row[1] <= 0.000004;
-        Space.lch -> row[1] <= 0.0015;
-        Space.hsl, Space.hsv -> row[1] <= 0.00001;
-        Space.hwb -> row[1] + row[2] >= 0.99999;
-        else -> false;
+        Space.oklch -> row[1] <= 0.000004,
+        Space.lch -> row[1] <= 0.0015,
+        Space.hsl or Space.hsv -> row[1] <= 0.00001,
+        Space.hwb -> row[1] + row[2] >= 0.99999,
+        else -> false,
       }
     }
 
     let colorfulnessIndex(space: Space): Int {
       when (space) {
-        Space.oklch, Space.lch, Space.hsl, Space.hsv -> 1;
-        else -> -1;
+        Space.oklch or Space.lch or Space.hsl or Space.hsv -> 1,
+        else -> -1,
       }
     }
 

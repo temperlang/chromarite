@@ -19,10 +19,10 @@ Spaces defined outside Chromarite count as unbounded.
 
     let gamutOf(space: Space): Space? {
       when (space) {
-        Space.srgb, Space.hsl, Space.hsv, Space.hwb -> Space.srgb;
-        Space.srgbLinear, Space.displayP3, Space.a98Rgb, Space.prophotoRgb,
-        Space.rec2020 -> space;
-        else -> null;
+        Space.srgb or Space.hsl or Space.hsv or Space.hwb -> Space.srgb,
+        Space.srgbLinear or Space.displayP3 or Space.a98Rgb or Space.prophotoRgb or
+        Space.rec2020 -> space,
+        else -> null,
       }
     }
 

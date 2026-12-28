@@ -125,41 +125,41 @@ Each space's conversion to and from its parent.
 
     let toParent(rows: Matrix, space: Space): Matrix {
       when (space) {
-        Space.srgb -> srgbGammaToLinear(rows);
-        Space.oklab -> oklabToSrgbLinear(rows);
-        Space.oklch -> lchToLab(rows);
-        Space.hsl -> hslToSrgb(rows);
-        Space.hsv -> hsvToSrgb(rows);
-        Space.hwb -> hwbToHsv(rows);
-        Space.displayP3 -> displayP3ToSrgbLinear(rows);
-        Space.a98Rgb -> a98RgbToSrgbLinear(rows);
-        Space.prophotoRgb -> prophotoRgbToSrgbLinear(rows);
-        Space.rec2020 -> rec2020ToSrgbLinear(rows);
-        Space.xyzD65 -> xyzD65ToSrgbLinear(rows);
-        Space.xyzD50 -> xyzD50ToXyzD65(rows);
-        Space.lab -> labToXyzD50(rows);
-        Space.lch -> cieLchToLab(rows);
-        else -> panic();
+        Space.srgb -> srgbGammaToLinear(rows),
+        Space.oklab -> oklabToSrgbLinear(rows),
+        Space.oklch -> lchToLab(rows),
+        Space.hsl -> hslToSrgb(rows),
+        Space.hsv -> hsvToSrgb(rows),
+        Space.hwb -> hwbToHsv(rows),
+        Space.displayP3 -> displayP3ToSrgbLinear(rows),
+        Space.a98Rgb -> a98RgbToSrgbLinear(rows),
+        Space.prophotoRgb -> prophotoRgbToSrgbLinear(rows),
+        Space.rec2020 -> rec2020ToSrgbLinear(rows),
+        Space.xyzD65 -> xyzD65ToSrgbLinear(rows),
+        Space.xyzD50 -> xyzD50ToXyzD65(rows),
+        Space.lab -> labToXyzD50(rows),
+        Space.lch -> cieLchToLab(rows),
+        else -> panic(),
       }
     }
 
     let fromParent(rows: Matrix, space: Space): Matrix {
       when (space) {
-        Space.srgb -> srgbLinearToGamma(rows);
-        Space.oklab -> srgbLinearToOklab(rows);
-        Space.oklch -> labToLch(rows);
-        Space.hsl -> srgbToHsl(rows);
-        Space.hsv -> srgbToHsv(rows);
-        Space.hwb -> hsvToHwb(rows);
-        Space.displayP3 -> srgbLinearToDisplayP3(rows);
-        Space.a98Rgb -> srgbLinearToA98Rgb(rows);
-        Space.prophotoRgb -> srgbLinearToProphotoRgb(rows);
-        Space.rec2020 -> srgbLinearToRec2020(rows);
-        Space.xyzD65 -> srgbLinearToXyzD65(rows);
-        Space.xyzD50 -> xyzD65ToXyzD50(rows);
-        Space.lab -> xyzD50ToLab(rows);
-        Space.lch -> cieLabToLch(rows);
-        else -> panic();
+        Space.srgb -> srgbLinearToGamma(rows),
+        Space.oklab -> srgbLinearToOklab(rows),
+        Space.oklch -> labToLch(rows),
+        Space.hsl -> srgbToHsl(rows),
+        Space.hsv -> srgbToHsv(rows),
+        Space.hwb -> hsvToHwb(rows),
+        Space.displayP3 -> srgbLinearToDisplayP3(rows),
+        Space.a98Rgb -> srgbLinearToA98Rgb(rows),
+        Space.prophotoRgb -> srgbLinearToProphotoRgb(rows),
+        Space.rec2020 -> srgbLinearToRec2020(rows),
+        Space.xyzD65 -> srgbLinearToXyzD65(rows),
+        Space.xyzD50 -> xyzD65ToXyzD50(rows),
+        Space.lab -> xyzD50ToLab(rows),
+        Space.lch -> cieLabToLch(rows),
+        else -> panic(),
       }
     }
 
